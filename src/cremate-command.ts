@@ -1,11 +1,11 @@
 import { messageOf } from './llm-ask.js';
 import type { DshMountSession } from './plugin.js';
 
-export const CREMATE_COMMAND_NAME = 'cremate';
+export const CREMATE_COMMAND_NAME = 'better-compaction';
 
 export const CREMATE_COMMAND_DESCRIPTION = 'Remove memory trash now.';
 
-export const CREMATE_T2_COMMAND_NAME = 'cremate-t2';
+export const CREMATE_T2_COMMAND_NAME = 'better-compaction-t2';
 
 export const CREMATE_T2_COMMAND_DESCRIPTION = 'Fold early history now.';
 
@@ -16,9 +16,9 @@ export const CREMATE_TURN_TEXT = 'cremator: cremate';
 export const CREMATE_T2_TURN_TEXT = 'cremator: cremate t2';
 
 export const CREMATE_NO_SESSION =
-  'Could not find this chat. Run /cremate from a live session.';
+  'Could not find this chat. Run /better-compaction from a live session.';
 
-const CREMATE_USAGE_TEXT = 'Use /cremate with no extra text.';
+const CREMATE_USAGE_TEXT = 'Use /better-compaction with no extra text.';
 
 export const CREMATE_BUSY_TEXT = 'A cremation is already running in this chat;'
   + ' it reports when it finishes.';

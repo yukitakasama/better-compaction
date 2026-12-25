@@ -94,14 +94,20 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+const RECALL_TOOL_LABEL = 'better_compaction_necromancy';
+
+function withRecallToolName(text: string): string {
+  return text.replaceAll('the necromancy tool', `the ${RECALL_TOOL_LABEL} tool`);
+}
+
 export function tableAsk(rows: readonly TableRow[], grammar: PrunePlanGrammar = '3option',
   firstTrigger = true): string {
   if (isTwoVerdictGrammar(grammar)) {
-    return bulkTableAskMessage(bulkTableRowsOf(rows), firstTrigger);
+    return withRecallToolName(bulkTableAskMessage(bulkTableRowsOf(rows), firstTrigger));
   }
-  return `${ASK_FRAME}\n\n${pruneAskSystemPromptOf(grammar)}\n\n`
+  return withRecallToolName(`${ASK_FRAME}\n\n${pruneAskSystemPromptOf(grammar)}\n\n`
     + `${renderPruneAskTable(rows, undefined, { grammar })}`
-    + `\n\n${pruneAskFinalLineOf(grammar)}`;
+    + `\n\n${pruneAskFinalLineOf(grammar)}`);
 }
 
 

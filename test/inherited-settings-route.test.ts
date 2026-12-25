@@ -84,7 +84,7 @@ test('an inherited session refuses the write its controls would send',
     const host = inheritedHost(root, store);
 
     const answer = await handlePolicyRequest(host,
-      request('/cremator/policy?session=child', 'PUT', { t2PostPassRatio: 0.6 }));
+      request('/better-compaction/policy?session=child', 'PUT', { t2PostPassRatio: 0.6 }));
     assert.equal(answer.status, 400, 'the save is refused, not stored');
     const body = await payload(answer);
     assert.match(String(body['error']), /inherits the parent session's settings/u,
@@ -93,7 +93,7 @@ test('an inherited session refuses the write its controls would send',
       'the child file is untouched');
 
     const view = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=child')));
+      request('/better-compaction/policy?session=child')));
     assert.equal(view['settingsSource'], 'parent', 'the read still names the parent');
     const effective = view['effective'] as Record<string, unknown>;
     assert.equal(effective['t2PostPassRatio'], 0.5, 'the next read answers the parent 0.5');
@@ -109,7 +109,7 @@ test('the parent session itself still writes its own settings',
     const host = inheritedHost(root, store);
 
     const answer = await handlePolicyRequest(host,
-      request('/cremator/policy?session=parent', 'PUT', { t2PostPassRatio: 0.65 }));
+      request('/better-compaction/policy?session=parent', 'PUT', { t2PostPassRatio: 0.65 }));
     assert.equal(answer.status, 200, 'the parent has no parent above it');
     assert.deepEqual(store.read(root, 'parent'), { enabled: false, t2PostPassRatio: 0.65 },
       'the parent stores the new share');
@@ -133,7 +133,7 @@ test('the override on with no named parent keeps the session writable',
       }),
     });
     const answer = await handlePolicyRequest(host,
-      request('/cremator/policy?session=s1', 'PUT', { t2PostPassRatio: 0.55 }));
+      request('/better-compaction/policy?session=s1', 'PUT', { t2PostPassRatio: 0.55 }));
     assert.equal(answer.status, 200, 'nothing is inherited without a parent fact');
     assert.deepEqual(store.read(root, 's1'), { t2PostPassRatio: 0.55 });
   });
@@ -149,7 +149,7 @@ test('saving the values in force as defaults stays open in a child',
       saveDefaults: async defaults => { saved.push(defaults); },
     };
     const answer = await handlePolicyRequest(host,
-      request('/cremator/policy?session=child', 'PUT', { saveAsDefault: true }));
+      request('/better-compaction/policy?session=child', 'PUT', { saveAsDefault: true }));
     assert.equal(answer.status, 200, 'the global write is not the child file');
     assert.equal(saved.length, 1, 'the row record was written');
     assert.deepEqual(store.read(root, 'child'), {}, 'and the child file stays absent');

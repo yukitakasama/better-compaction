@@ -165,7 +165,7 @@ test('the host pre-step signal aborts the prune ask promptly', { timeout: 5_000 
           { role: 'tool', content: [{ type: 'text', text: BODY }] }] });
       landResult(session);
       for (const event of session.log) mount.observe(session, event);
-      session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+      session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
         source: { kind: 'user' }, role: 'user', id: 'user-cremate' });
       for (const event of session.log) mount.observe(session, event);
       const started = Date.now();

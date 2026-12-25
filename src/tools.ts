@@ -15,7 +15,7 @@ const RECALL_TOOL_DESCRIPTION_DSH = RECALL_TOOL_DESCRIPTION
   + ' marker\'s payload — {"cremator":"removed","v":1,"recall":"<id>"} — is accepted as'
   + ' it stands, and so is the bare 64-character hex id.';
 
-export const DSH_RECALL_TOOL_NAME = 'necromancy';
+export const DSH_RECALL_TOOL_NAME = 'better_compaction_necromancy';
 
 export const RECALL_MISSING_LINE = 'no stored copy';
 
@@ -31,9 +31,9 @@ export function recallMissing(): DshRecallMissing {
 }
 
 export const DSH_TOOL_SPECS: readonly ToolSpec[] = Object.freeze([
-  { name: 'forget',
+  { name: 'better_compaction_forget',
     description: 'marks listed content as not retained; give the path and line ranges. '
-      + 'A necromancy id restores the exact original bytes.',
+      + 'The better_compaction_necromancy tool restores the exact original bytes.',
     parameters: {
       type: 'object',
       properties: {
@@ -52,7 +52,7 @@ export const DSH_TOOL_SPECS: readonly ToolSpec[] = Object.freeze([
       type: 'object',
       properties: {
         id: { type: 'string',
-          description: 'the necromancy id a marker or tombstone names; a bare 64-character hex id is accepted too' },
+          description: 'the better_compaction_necromancy id a marker or tombstone names; a bare 64-character hex id is accepted too' },
         recall: { type: 'string',
           description: "the same id under the name a removal marker writes it" },
       },
@@ -60,7 +60,7 @@ export const DSH_TOOL_SPECS: readonly ToolSpec[] = Object.freeze([
     } },
   { name: 'history_search',
     description: 'searches the archive of removed content by words; returns matching recall ids, '
-      + 'byte ranges, snippets and sha256. Use necromancy to restore exact bytes.',
+      + 'byte ranges, snippets and sha256. Use better_compaction_necromancy to restore exact bytes.',
     parameters: {
       type: 'object',
       properties: {
@@ -197,7 +197,7 @@ export function createDshRecallTool(sources: DshToolSources): DshToolRegistratio
 
 export function createDshTools(sources: DshToolSources): readonly DshToolRegistration[] {
   const forget = sources.forget;
-  const forgetSpec = DSH_TOOL_SPECS.find(spec => spec.name === 'forget');
+  const forgetSpec = DSH_TOOL_SPECS.find(spec => spec.name === 'better_compaction_forget');
   if (forget !== undefined && forgetSpec === undefined) {
     throw new Error('The forget spec left the inventory');
   }

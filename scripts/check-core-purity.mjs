@@ -19,7 +19,7 @@ const FORBIDDEN = [
   /^@deepseek-ai\//,
   /^dsh(-|$)/,
   /^@racoons\/adapter/,
-  /^cremator-dsh$/,
+  /^better-compaction$/,
   /^node:http/,
   /^node:https/,
   /^node:net/,

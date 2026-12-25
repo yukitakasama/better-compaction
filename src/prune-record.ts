@@ -8,7 +8,7 @@ import type { MountJournal } from './journal-kinds.js';
 export type PruneRefusalReason =
   | 'no-llm-service' | 'not-configured' | 'internal-error' | 'no-seed' | 'seed-refused';
 
-export const PRUNE_COMMAND = '/cremate';
+export const PRUNE_COMMAND = '/better-compaction';
 
 export interface PruneSummaryTrace {
   readonly unitId: UnitId;

@@ -314,7 +314,7 @@ test('a fork drops the parent\'s owed forgets and appends',
   }
 });
 
-test('a fork clears the parent\'s pending /cremate and never replays it',
+test('a fork clears the parent\'s pending /better-compaction and never replays it',
   { timeout: 20000 }, async () => {
   const fixture = await forkedFixture((root) => {
     assert.equal(writeTypedPruneRequest(resolveSessionStorage(root, 'session-parent'),
@@ -432,7 +432,7 @@ test('a retry leaves the child\'s own typed request that shares the parent\'s se
     }
   });
 
-test('a fork keeps the typed /cremate the child wrote before its first mount',
+test('a fork keeps the typed /better-compaction the child wrote before its first mount',
   { timeout: 20000 }, async () => {
     const fixture = await forkedFixture((root) => {
       assert.equal(writeTypedPruneRequest(resolveSessionStorage(root, 'session-parent'),

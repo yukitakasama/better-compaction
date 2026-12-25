@@ -16,7 +16,7 @@ interface Node {
   children?: unknown;
 }
 
-const DEFAULTS_WRITE = '/cremator/policy';
+const DEFAULTS_WRITE = '/better-compaction/policy';
 
 const PAGE_ANSWER = {
   windowTokens: 400_000, tiered: true, policy: {}, defaults: {},
@@ -335,7 +335,7 @@ test('a page save inside the reset window drops the reset', async (t) => {
     /Reset to default: waiting 150 ms/u, 'the reset control answers a new click');
   client.fireWindow(150);
   await settle();
-  assert.deepEqual(calls, ['PUT /cremator/policy {"resetDefaults":true}'],
+  assert.deepEqual(calls, ['PUT /better-compaction/policy {"resetDefaults":true}'],
     'the next reset is the only write the route saw');
 });
 

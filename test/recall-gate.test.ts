@@ -60,7 +60,7 @@ test('the receipt retention rule keeps a receipt row out of a pass', () => {
 });
 
 test('a recall answer is an ordinary candidate, judged by the same rules', () => {
-  const answer: DshToolResultItem = { id: 'r2', role: 'tool', callId: 'c2', toolName: 'necromancy',
+  const answer: DshToolResultItem = { id: 'r2', role: 'tool', callId: 'c2', toolName: 'better_compaction_necromancy',
     bytes: source('line one\nline two\nline three\n'), turnOrdinal: 0, stepOrdinal: 1 };
   assert.equal(dshRetentionOf('r2', [answer]), null,
     'the necromancy answer clears the retention rules like any other result');
@@ -148,12 +148,12 @@ test('the recall tool is in the list with no stored copy, and no notice offers i
   const lines: JournalLine[] = [];
   const rig = await mountWithTools(join(dir, 'storage'), lines);
   try {
-    assert.deepEqual([...rig.tools.keys()], ['forget', 'necromancy', 'history_search'],
+    assert.deepEqual([...rig.tools.keys()], ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       'a fresh mount offers the whole inventory');
     await rig.boundary(fakeSession('session-fresh'), 1);
-    assert.equal(rig.tools.has('necromancy'), true,
+    assert.equal(rig.tools.has('better_compaction_necromancy'), true,
       'a session with no stored copy still sees the recall tool');
-    const recall = rig.tools.get('necromancy');
+    const recall = rig.tools.get('better_compaction_necromancy');
     assert.ok(recall !== undefined);
     const value = await recall.execute({ id: `recall:sha256:${'d'.repeat(64)}` }) as
       { text: string };
@@ -161,7 +161,7 @@ test('the recall tool is in the list with no stored copy, and no notice offers i
       'a call with nothing stored answers the one line and does not throw');
     const registration = lines.filter(line => line.kind === 'tool-registration');
     assert.equal(registration.length, 1, 'the inventory is offered once, at mount');
-    assert.deepEqual(registration[0]?.['offered'], ['forget', 'necromancy', 'history_search'],
+    assert.deepEqual(registration[0]?.['offered'], ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       'the notice names the whole inventory');
     assert.equal(registration[0]?.['withheld'], undefined,
       'no notice withholds or offers a recall');
@@ -179,7 +179,7 @@ test('no boundary adds a tool, and no notice names a stored copy', async () => {
     const session = fakeSession('session-two-boundaries');
     await rig.boundary(session, 1);
     await rig.boundary(session, 2);
-    assert.deepEqual([...rig.tools.keys()], ['forget', 'necromancy', 'history_search'],
+    assert.deepEqual([...rig.tools.keys()], ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       'the list is identical at every boundary');
     assert.equal(lines.filter(line => line.kind === 'tool-registration').length, 1,
       'no late registration line: the tool was never withheld');

@@ -37,9 +37,9 @@ declared in `dist/`. Most users want a harness adapter instead of wiring the eng
 
 ## Related
 
-- `cremator-dsh` — the dsh harness adapter, including the `cremator-dsh/plugin` mount entry.
+- `better-compaction` — the dsh harness adapter, including the `better-compaction/plugin` mount entry.
 - Full design and limits: the project README at
-  https://github.com/zman406986/Agent-Memory-CREMATOR
+  https://github.com/yukitakasama/better-compaction
 
 ## License
 

@@ -199,7 +199,7 @@ test('rebuild-hook gates: the hook fires, the guard holds, the failure names the
       'the fork point is one below the log length at entry');
     assert.ok(live.seq > seqBeforeBlock, 'the block appended rows');
     assert.equal(kindsOf(sink, 'rebuild-refused').length, 0, 'the real readers took the rows');
-    assert.ok(toolNames.includes('necromancy'),
+    assert.ok(toolNames.includes('better_compaction_necromancy'),
       `the first stored copy offers the recall tool (registered: ${toolNames.join(', ')})`);
 
     const mainTarget = resolveSessionStorage(
@@ -472,7 +472,7 @@ test('rebuild-hook: the pre-step skips on an open rebuild row', async () => {
   }
 });
 
-test('rebuild-hook: a copied /cremate message is not a new ask', async () => {
+test('rebuild-hook: a copied /better-compaction message is not a new ask', async () => {
   const tree = installedDshTree();
   const load = (path: string): Promise<unknown> =>
     import(pathToFileURL(join(tree.packages, path)).href);
@@ -544,7 +544,7 @@ test('rebuild-hook: a copied /cremate message is not a new ask', async () => {
     live.append('turn/start', { turn: 2 });
     live.append('step/start', { turn: 2, step: 1 });
     live.append('user/message', llm.createUserMessage({
-      content: [{ type: 'text', text: '/cremate' }], source: { kind: 'user' },
+      content: [{ type: 'text', text: '/better-compaction' }], source: { kind: 'user' },
     }), { surfaceOp: 'append' });
 
     await (ctx as WaterfallContext).waterfall(

@@ -167,7 +167,7 @@ async function archivedSession(): Promise<{ host: ReturnType<typeof toolHost>;
   readStep(session, 1);
   session.append('turn/end', { turn: 1 });
   await wired.boundary(1);
-  const answer = await tool(host, 'forget').execute({ path: 'notes.txt' });
+  const answer = await tool(host, 'better_compaction_forget').execute({ path: 'notes.txt' });
   assert.deepEqual(answer, { status: 'scheduled', path: 'notes.txt', ranges: [] });
   await wired.boundary(2);
   return { host, session, journal, dispose: wired.dispose };

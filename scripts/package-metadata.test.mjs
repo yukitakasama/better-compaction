@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = [
-  { dir: '.', name: 'cremator-dsh' },
+  { dir: '.', name: 'better-compaction' },
   { dir: 'packages/core', name: '@cremator/core' },
   { dir: 'packages/adapters/opencode', name: 'cremator-opencode' },
 ];
-const REPO = 'https://github.com/zman406986/Agent-Memory-CREMATOR';
+const REPO = 'https://github.com/yukitakasama/better-compaction';
 const NODE_RANGE = '>=22.16.0 <23.0.0 || >=24.0.0';
 const DSH_PACKAGE = '@deepseek-ai/dsh';
 const ADAPTERS = PACKAGES.filter(({ dir }) => dir === '.' || dir.startsWith('packages/adapters/'));

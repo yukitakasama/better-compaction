@@ -207,7 +207,7 @@ test('a tool context routes forget to its own session, never into the other', as
           meta: readMeta('big.txt', SOURCE_LINES) } });
       await h.boundary(session, 1);
     }
-    const forget = h.tools.get('forget');
+    const forget = h.tools.get('better_compaction_forget');
     assert.ok(forget !== undefined, 'the forget tool is registered');
     assert.deepEqual(await forget.execute({ path: 'big.txt' }, { session: h.b }),
       { status: 'scheduled', path: 'big.txt', ranges: [] },
@@ -237,11 +237,11 @@ test('an ambiguous recall refuses by name instead of guessing a session', async 
           meta: readMeta('big.txt', SOURCE_LINES) } });
       await h.boundary(session, 1);
     }
-    const forget = h.tools.get('forget');
+    const forget = h.tools.get('better_compaction_forget');
     assert.ok(forget !== undefined, 'the forget tool is registered at mount');
     await forget.execute({ path: 'big.txt' }, { session: h.a });
     await h.boundary(h.a, 2);
-    const recall = h.tools.get('necromancy');
+    const recall = h.tools.get('better_compaction_necromancy');
     assert.ok(recall !== undefined, 'the recall tool is registered at the mount');
     const answer = await recall.execute({ id: '0'.repeat(64) }) as { text: string };
     assert.equal(answer.text, RECALL_MISSING_LINE,

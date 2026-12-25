@@ -1622,7 +1622,7 @@ async function forgetThenRecall(options: {
     toolCall: { id: 'c1', name: 'read', input: { file_path: 'big.txt' } },
     result: { content: [{ type: 'text', text: SOURCE_BODY }], meta: readMeta('big.txt', SOURCE_LINES) } });
   await boundary(1);
-  const forget = tools.get('forget');
+  const forget = tools.get('better_compaction_forget');
   assert.ok(forget !== undefined, 'the forget tool is registered');
   assert.deepEqual(await forget.execute({ path: 'big.txt' }),
     { status: 'scheduled', path: 'big.txt', ranges: [] });
@@ -1643,7 +1643,7 @@ async function forgetThenRecall(options: {
   return {
     dir, root, ledgerPath, recallId,
     recall: async (args: unknown) => {
-      const recall = tools.get('necromancy');
+      const recall = tools.get('better_compaction_necromancy');
       assert.ok(recall !== undefined, 'the recall tool is registered');
       return await recall.execute(args) as Record<string, unknown>;
     },
@@ -1892,7 +1892,7 @@ const RECALL_ROWS: readonly Row[] = [
       let execute: ((args: unknown) => Promise<unknown>) | undefined;
       const host = {
         register: (tool: { name: string; execute: (args: unknown) => Promise<unknown> }) => {
-          assert.equal(tool.name, 'necromancy', at('the tool registers under its own name'));
+          assert.equal(tool.name, 'better_compaction_necromancy', at('the tool registers under its own name'));
           execute = tool.execute;
           return () => {};
         },
@@ -1934,7 +1934,7 @@ const RECALL_ROWS: readonly Row[] = [
       let render: ((args: unknown, value: unknown) => { text: string }[]) | undefined;
       const host = { register: (tool: { name: string; execute(args: unknown): Promise<unknown>;
         output: { render(args: unknown, value: unknown): { text: string }[] } }) => {
-        if (tool.name === 'necromancy') { execute = tool.execute; render = tool.output.render; }
+        if (tool.name === 'better_compaction_necromancy') { execute = tool.execute; render = tool.output.render; }
         return () => {};
       } };
       registerPluginTools(host as never, { recall: async () => record });
@@ -2081,7 +2081,7 @@ test('close waits for the rebuild listener open it tracked', async () => {
   }
 });
 
-test('an open rebuild row rejects the /cremate marker by name', async () => {
+test('an open rebuild row rejects the /better-compaction marker by name', async () => {
   const dir = scratch();
   const root = join(dir, 'racoons');
   journalLines.length = 0;
@@ -2116,7 +2116,7 @@ test('an open rebuild row rejects the /cremate marker by name', async () => {
     assert.ok(writeRebuildBegin(target, session.id, begin, () => {}),
       'the open row stands before the marker step');
 
-    const command = commands.find(entry => entry.name === 'cremate');
+    const command = commands.find(entry => entry.name === 'better-compaction');
     assert.ok(command !== undefined, 'the command registered');
     const followups: unknown[] = [];
     const agent = {

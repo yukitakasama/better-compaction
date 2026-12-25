@@ -32,7 +32,7 @@ test('a scheduled forget is durable before the answer and replayed after a remou
     session.append('turn/end', { turn: 1 });
     await preStep(first.listeners, session);
 
-    const forget = first.tools.find(tool => tool.name === 'forget');
+    const forget = first.tools.find(tool => tool.name === 'better_compaction_forget');
     assert.notEqual(forget, undefined, 'the mount registered the forget tool');
     const answer = await forget?.execute({ path: 'big.txt' }) as { status?: string };
     assert.equal(answer.status, 'scheduled', 'the request is scheduled, not applied in-call');
@@ -75,7 +75,7 @@ test('a durable receipt is collected once its applied row is durable', async () 
     step(session, oversizedBody(40 * 1024), 'c3', 'c.txt', 3);
     session.append('turn/end', { turn: 3 });
     await preStep(mount.listeners, session);
-    const forget = mount.tools.find(tool => tool.name === 'forget');
+    const forget = mount.tools.find(tool => tool.name === 'better_compaction_forget');
     assert.notEqual(forget, undefined, 'the mount registered the forget tool');
     for (const path of ['a.txt', 'b.txt', 'c.txt']) {
       const answer = await forget?.execute({ path }) as { status?: string };

@@ -289,7 +289,7 @@ test('the stored block keeps every copy and every copy payload is the origin plu
 
 test('the client Definition claims only marked copies and publishes no node', async () => {
   const definitions = await clientDefinitions();
-  const copy = definitions.get('cremator-copy');
+  const copy = definitions.get('better-compaction-copy');
   assert.ok(copy, 'the built client registered no cremator-copy Definition');
   assert.equal(copy.target, 'chat');
   assert.equal(copy.buildViewNode?.({}), null);
@@ -322,7 +322,7 @@ test('the client Definition claims only marked copies and publishes no node', as
 
 test('the rebuilt transcript shows the originals and no copies', async () => {
   const definitions = await clientDefinitions();
-  const copy = definitions.get('cremator-copy');
+  const copy = definitions.get('better-compaction-copy');
   assert.ok(copy);
   const block = buildRebuild(blockInput());
   const events = storedEvents(block);
@@ -333,8 +333,8 @@ test('the rebuilt transcript shows the originals and no copies', async () => {
 
 test('a copied tool call cannot reach the trajectory view after its replacement result', async () => {
   const definitions = await clientDefinitions();
-  const chatCopy = definitions.get('cremator-copy');
-  const trajectoryCopy = definitions.get('cremator-copy-trajectory');
+  const chatCopy = definitions.get('better-compaction-copy');
+  const trajectoryCopy = definitions.get('better-compaction-copy-trajectory');
   assert.ok(chatCopy, 'the built client registered no chat copy Definition');
   assert.ok(trajectoryCopy, 'the built client registered no trajectory copy Definition');
   assert.equal(trajectoryCopy.target, 'trajectory');

@@ -14,7 +14,7 @@
       "@cremator/core": [
         "./packages/core/src/index.ts"
       ],
-      "cremator-dsh": [
+      "better-compaction": [
         "./src/index.ts"
       ],
       "cremator-opencode": [

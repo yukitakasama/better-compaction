@@ -194,7 +194,7 @@ async function throughRoute(server: StubWebServer, method: string, url: string,
 test('GET reports the defaults and the effective numbers in one payload', async (t) => {
   const root = makeRoot(t);
   const response = await handlePolicyRequest(makeHost(root),
-    request('/cremator/policy?session=session-1'));
+    request('/better-compaction/policy?session=session-1'));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
@@ -250,7 +250,7 @@ test('a cold target on the tier line moves one token over', async (t) => {
     configWindowTokens: 200_000,
     pruneThresholdTokens: 100_000,
     tieredCompaction: { ...DEFAULT_TIERED_COMPACTION, tierLineRatio: 0.5 },
-  }), request('/cremator/policy?session=session-line'));
+  }), request('/better-compaction/policy?session=session-line'));
   assert.equal(response.status, 200);
   const body = await payload(response);
   const trigger = body['trigger'] as Record<string, unknown>;
@@ -279,14 +279,14 @@ test('the open read applies the window repair and spends its words once',
     },
   });
   const opened = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1&open=1')));
+    request('/better-compaction/policy?session=session-1&open=1')));
   assert.equal(askedWindow, 200_000, 'the session window is the one the repair sees');
   assert.deepEqual(opened['policy'], { t1TriggerRatio: 0.35 });
   assert.deepEqual(opened['resets'], [
     'Reset the T1 bar to the default: 300000 tokens is above the context window 200000.',
   ]);
   const later = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1')));
+    request('/better-compaction/policy?session=session-1')));
   assert.deepEqual(later['resets'], [], 'a later poll does not repeat the words');
 });
 
@@ -296,7 +296,7 @@ test('the live session window wins over the configured one', async (t) => {
     ['session-1', { windowTokens: 200_000 }],
   ]);
   const body = await payload(await handlePolicyRequest(
-    makeHost(root, { sessions }), request('/cremator/policy?session=session-1')));
+    makeHost(root, { sessions }), request('/better-compaction/policy?session=session-1')));
   assert.equal(body['windowTokens'], 200_000);
   assert.deepEqual(body['effective'], {
     enabled: true,
@@ -330,7 +330,7 @@ test('a live host point is reported but caps neither the line nor the tier-1 num
       ['session-1', { windowTokens: 200_000, triggerView: () => trigger }],
     ]);
     const body = await payload(await handlePolicyRequest(
-      makeHost(root, { store, sessions }), request('/cremator/policy?session=session-1')));
+      makeHost(root, { store, sessions }), request('/better-compaction/policy?session=session-1')));
     assert.deepEqual(body['trigger'], trigger);
     assert.equal(body['rearmAt'], 60_000);
     assert.deepEqual(body['effective'], {
@@ -350,7 +350,7 @@ test('a live host point is reported but caps neither the line nor the tier-1 num
 test('an unknown window leaves token counts null and keeps the ratio defaults', async (t) => {
   const root = makeRoot(t);
   const body = await payload(await handlePolicyRequest(
-    makeHost(root, { configWindowTokens: null }), request('/cremator/policy?session=x')));
+    makeHost(root, { configWindowTokens: null }), request('/better-compaction/policy?session=x')));
   assert.equal(body['windowTokens'], null);
   assert.deepEqual(body['effective'], {
     enabled: true,
@@ -370,14 +370,14 @@ test('an unknown window leaves token counts null and keeps the ratio defaults', 
 test('the tier-1 number stands on a small window; the line does not clamp it', async (t) => {
   const root = makeRoot(t);
   const small = await payload(await handlePolicyRequest(
-    makeHost(root, { configWindowTokens: 128_000 }), request('/cremator/policy?session=small')));
+    makeHost(root, { configWindowTokens: 128_000 }), request('/better-compaction/policy?session=small')));
   const smallEffective = small['effective'] as Record<string, unknown>;
   assert.equal(smallEffective['t1Tokens'], 100_000,
     'the displayed tier-1 number is the configured 100,000, not the line');
   assert.equal(smallEffective['t1TriggerRatio'], 0.78125);
 
   const large = await payload(await handlePolicyRequest(
-    makeHost(root, { configWindowTokens: 400_000 }), request('/cremator/policy?session=large')));
+    makeHost(root, { configWindowTokens: 400_000 }), request('/better-compaction/policy?session=large')));
   const largeEffective = large['effective'] as Record<string, unknown>;
   assert.equal(largeEffective['t1Tokens'], 100_000,
     'a large window keeps the configured tier-1 number');
@@ -387,26 +387,26 @@ test('the tier-1 number stands on a small window; the line does not clamp it', a
 test('the payload carries the unclamped tier-1 bar for the dock', async (t) => {
   const root = makeRoot(t);
   const small = await payload(await handlePolicyRequest(
-    makeHost(root, { configWindowTokens: 128_000 }), request('/cremator/policy?session=small')));
+    makeHost(root, { configWindowTokens: 128_000 }), request('/better-compaction/policy?session=small')));
   assert.equal(small['t1BarTokens'], 100_000, 'the bar is not clamped to the line');
   assert.equal((small['effective'] as Record<string, unknown>)['t1Tokens'], 100_000,
     'the firing number is the configured bar');
   assert.equal((small['effective'] as Record<string, unknown>)['t1TriggerRatio'], 0.78125);
 
   const large = await payload(await handlePolicyRequest(
-    makeHost(root, { configWindowTokens: 400_000 }), request('/cremator/policy?session=large')));
+    makeHost(root, { configWindowTokens: 400_000 }), request('/better-compaction/policy?session=large')));
   assert.equal(large['t1BarTokens'], 100_000);
   assert.equal((large['effective'] as Record<string, unknown>)['t1Tokens'], 100_000);
 
   const half = await payload(await handlePolicyRequest(
     makeHost(root, { configWindowTokens: 400_000, pruneThresholdTokens: null }),
-    request('/cremator/policy?session=half')));
+    request('/better-compaction/policy?session=half')));
   assert.equal(half['t1BarTokens'], 200_000, 'the half-window default is the bar');
   assert.equal((half['effective'] as Record<string, unknown>)['t1Tokens'], 200_000,
     'the half-window bar stands; the 40% line does not clamp it');
 
   const unknown = await payload(await handlePolicyRequest(
-    makeHost(root, { configWindowTokens: null }), request('/cremator/policy?session=unknown')));
+    makeHost(root, { configWindowTokens: null }), request('/better-compaction/policy?session=unknown')));
   assert.equal(unknown['t1BarTokens'], null);
 });
 
@@ -415,14 +415,14 @@ test('a stored tier-1 value names no unclamped bar of its own', async (t) => {
   const sessions = new Map<string, PolicyRouteSession>([['s1', { windowTokens: 200_000 }]]);
   const host = makeHost(root, { sessions });
   const tokenSave = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { pruneThresholdTokens: 90_000 })));
+    request('/better-compaction/policy?session=s1', 'PUT', { pruneThresholdTokens: 90_000 })));
   assert.deepEqual(tokenSave['policy'], { pruneThresholdTokens: 90_000 });
   assert.equal(tokenSave['t1BarTokens'], 90_000, 'the stored absolute bar is the dock bar');
   assert.equal((tokenSave['effective'] as Record<string, unknown>)['t1Tokens'], 90_000,
     'the firing number is the stored bar, unclamped');
 
   const ratioSave = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { t1TriggerRatio: 0.2 })));
+    request('/better-compaction/policy?session=s1', 'PUT', { t1TriggerRatio: 0.2 })));
   assert.deepEqual(ratioSave['policy'], { t1TriggerRatio: 0.2 });
   assert.equal(ratioSave['t1BarTokens'], null);
   assert.equal((ratioSave['effective'] as Record<string, unknown>)['t1Tokens'], 40_000);
@@ -433,14 +433,14 @@ test('lowering the tier line does not move the reported tier-1 bar', async (t) =
   const sessions = new Map<string, PolicyRouteSession>([['s1', { windowTokens: 200_000 }]]);
   const host = makeHost(root, { sessions });
   const before = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1')));
+    request('/better-compaction/policy?session=s1')));
   assert.deepEqual(before['policy'], {}, 'no tier-1 override is stored');
   assert.equal(before['t1BarTokens'], 100_000);
   assert.equal((before['effective'] as Record<string, unknown>)['t1Tokens'], 100_000,
     'the default 40% line does not clamp the configured 100,000 bar');
 
   const after = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT',
+    request('/better-compaction/policy?session=s1', 'PUT',
       { t2PostPassRatio: 0.25, tierLineRatio: 0.3 })));
   assert.deepEqual(after['policy'], { t2PostPassRatio: 0.25, tierLineRatio: 0.3 },
     'the pair is stored exactly as written');
@@ -461,7 +461,7 @@ test('lowering the tier line does not move the reported tier-1 bar', async (t) =
 test('PUT merges partial overrides and the next GET sees them', async (t) => {
   const root = makeRoot(t);
   const host = makeHost(root);
-  const first = await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'PUT', {
+  const first = await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'PUT', {
     enabled: false, t1TriggerRatio: 0.3,
   }));
   assert.equal(first.status, 200);
@@ -471,13 +471,13 @@ test('PUT merges partial overrides and the next GET sees them', async (t) => {
   assert.equal((firstBody['effective'] as Record<string, unknown>)['enabled'], false);
 
   const second = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { t2PostPassRatio: 0.3 }));
+    request('/better-compaction/policy?session=s1', 'PUT', { t2PostPassRatio: 0.3 }));
   assert.deepEqual((await payload(second))['policy'], {
     enabled: false, t1TriggerRatio: 0.3, t2PostPassRatio: 0.3,
   });
 
   const read = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1')));
+    request('/better-compaction/policy?session=s1')));
   assert.deepEqual(read['policy'], {
     enabled: false, t1TriggerRatio: 0.3, t2PostPassRatio: 0.3,
   });
@@ -498,7 +498,7 @@ test('a policy PUT merges under the session ledger lock and loses no fact',
     assert.deepEqual(storeA.read(root, id), {});
     assert.deepEqual(storeB.read(root, id), {});
     const first = await handlePolicyRequest(hostA,
-      request(`/cremator/policy?session=${id}`, 'PUT', { t1TriggerRatio: 0.4 }));
+      request(`/better-compaction/policy?session=${id}`, 'PUT', { t1TriggerRatio: 0.4 }));
     assert.equal(first.status, 200);
     const realExec = DatabaseSync.prototype.exec;
     t.mock.method(DatabaseSync.prototype, 'exec', function (this: DatabaseSync, sql: string) {
@@ -511,11 +511,11 @@ test('a policy PUT merges under the session ledger lock and loses no fact',
     });
     try {
       const refused = await handlePolicyRequest(hostB,
-        request(`/cremator/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.5 }));
+        request(`/better-compaction/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.5 }));
       assert.equal(refused.status, 500, 'a write that cannot take the lock is refused');
       assert.match(String((await payload(refused))['error']), /cross-process lock/u);
       const refusedReset = await handlePolicyRequest(hostB,
-        request(`/cremator/policy?session=${id}`, 'PUT', { reset: true }));
+        request(`/better-compaction/policy?session=${id}`, 'PUT', { reset: true }));
       assert.equal(refusedReset.status, 500, 'a reset takes the same lock');
       assert.match(String((await payload(refusedReset))['error']), /cross-process lock/u);
       assert.deepEqual(JSON.parse(readFileSync(sessionPolicyPath(root, id), 'utf8')), {
@@ -525,7 +525,7 @@ test('a policy PUT merges under the session ledger lock and loses no fact',
       t.mock.restoreAll();
     }
     const second = await handlePolicyRequest(hostB,
-      request(`/cremator/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.3 }));
+      request(`/better-compaction/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.3 }));
     assert.equal(second.status, 200);
     assert.deepEqual((await payload(second))['policy'], {
       t1TriggerRatio: 0.4, t2PostPassRatio: 0.3,
@@ -545,7 +545,7 @@ test('a pre-mount policy PUT creates the ledger it locks and loses no fact',
     assert.deepEqual(storeA.read(root, id), {});
     assert.deepEqual(storeB.read(root, id), {});
     const first = await handlePolicyRequest(hostA,
-      request(`/cremator/policy?session=${id}`, 'PUT', { t1TriggerRatio: 0.4 }));
+      request(`/better-compaction/policy?session=${id}`, 'PUT', { t1TriggerRatio: 0.4 }));
     assert.equal(first.status, 200);
     assert.ok(existsSync(target.databasePath),
       'the PUT created the session ledger the cross-process lock serializes on');
@@ -560,7 +560,7 @@ test('a pre-mount policy PUT creates the ledger it locks and loses no fact',
     });
     try {
       const refused = await handlePolicyRequest(hostB,
-        request(`/cremator/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.5 }));
+        request(`/better-compaction/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.5 }));
       assert.equal(refused.status, 500, 'a pre-mount write that cannot take the lock is refused');
       assert.match(String((await payload(refused))['error']), /cross-process lock/u);
       assert.deepEqual(JSON.parse(readFileSync(sessionPolicyPath(root, id), 'utf8')), {
@@ -570,7 +570,7 @@ test('a pre-mount policy PUT creates the ledger it locks and loses no fact',
       t.mock.restoreAll();
     }
     const second = await handlePolicyRequest(hostB,
-      request(`/cremator/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.3 }));
+      request(`/better-compaction/policy?session=${id}`, 'PUT', { t2PostPassRatio: 0.3 }));
     assert.equal(second.status, 200);
     assert.deepEqual((await payload(second))['policy'], {
       t1TriggerRatio: 0.4, t2PostPassRatio: 0.3,
@@ -581,16 +581,16 @@ test('the last tier-1 setting saved wins', async (t) => {
   const root = makeRoot(t);
   const host = makeHost(root);
   await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { t1TriggerRatio: 0.3 }));
+    request('/better-compaction/policy?session=s1', 'PUT', { t1TriggerRatio: 0.3 }));
   const tokenSave = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { pruneThresholdTokens: 90_000 })));
+    request('/better-compaction/policy?session=s1', 'PUT', { pruneThresholdTokens: 90_000 })));
   assert.deepEqual(tokenSave['policy'], { pruneThresholdTokens: 90_000 },
     'the token count replaces the ratio');
   assert.equal((tokenSave['effective'] as Record<string, unknown>)['t1Tokens'], 90_000,
     'and the effective bar is the count that was saved');
 
   const ratioSave = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { t1TriggerRatio: 0.2 })));
+    request('/better-compaction/policy?session=s1', 'PUT', { t1TriggerRatio: 0.2 })));
   assert.deepEqual(ratioSave['policy'], { t1TriggerRatio: 0.2 },
     'a later ratio replaces the token count');
   assert.equal((ratioSave['effective'] as Record<string, unknown>)['t1Tokens'], 80_000,
@@ -600,24 +600,24 @@ test('the last tier-1 setting saved wins', async (t) => {
 test('reset through PUT or POST removes the file and restores defaults', async (t) => {
   const root = makeRoot(t);
   const host = makeHost(root);
-  await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'PUT', {
+  await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'PUT', {
     enabled: false, tierLineRatio: 0.5,
   }));
   assert.ok(existsSync(sessionPolicyPath(root, 's1')));
 
   const reset = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { reset: true }));
+    request('/better-compaction/policy?session=s1', 'PUT', { reset: true }));
   assert.equal(reset.status, 200);
   const body = await payload(reset);
   assert.deepEqual(body['policy'], {});
   assert.equal((body['effective'] as Record<string, unknown>)['enabled'], true);
   assert.equal(existsSync(sessionPolicyPath(root, 's1')), false);
 
-  await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'POST', {
+  await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'POST', {
     enabled: false,
   }));
   const posted = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1')));
+    request('/better-compaction/policy?session=s1')));
   assert.deepEqual(posted['policy'], { enabled: false });
 });
 
@@ -625,13 +625,13 @@ test('bad input answers a 400 JSON error and changes nothing', async (t) => {
   const root = makeRoot(t);
   const host = makeHost(root);
   const cases: { request: Request; message: RegExp }[] = [
-    { request: request('/cremator/policy'), message: /session is required/u },
-    { request: request('/cremator/policy?session=s1', 'PUT', { t1TriggerRatio: 1 }), message: /\[0\.1, 1\)/u },
-    { request: request('/cremator/policy?session=s1', 'PUT', { t2PostPassRatio: 0.05 }), message: /\[0\.1, 1\)/u },
-    { request: request('/cremator/policy?session=s1', 'PUT', { bogus: 1 }), message: /unknown policy field/u },
-    { request: request('/cremator/policy?session=s1', 'PUT', '{ nope'), message: /not valid JSON/u },
-    { request: request('/cremator/policy?session=s1', 'PUT', { reset: true, enabled: false }), message: /reset cannot be combined/u },
-    { request: request('/cremator/policy?session=..%2Fescape'), message: /not a safe directory name/u },
+    { request: request('/better-compaction/policy'), message: /session is required/u },
+    { request: request('/better-compaction/policy?session=s1', 'PUT', { t1TriggerRatio: 1 }), message: /\[0\.1, 1\)/u },
+    { request: request('/better-compaction/policy?session=s1', 'PUT', { t2PostPassRatio: 0.05 }), message: /\[0\.1, 1\)/u },
+    { request: request('/better-compaction/policy?session=s1', 'PUT', { bogus: 1 }), message: /unknown policy field/u },
+    { request: request('/better-compaction/policy?session=s1', 'PUT', '{ nope'), message: /not valid JSON/u },
+    { request: request('/better-compaction/policy?session=s1', 'PUT', { reset: true, enabled: false }), message: /reset cannot be combined/u },
+    { request: request('/better-compaction/policy?session=..%2Fescape'), message: /not a safe directory name/u },
   ];
   for (const candidate of cases) {
     const response = await handlePolicyRequest(host, candidate.request);
@@ -641,7 +641,7 @@ test('bad input answers a 400 JSON error and changes nothing', async (t) => {
     assert.match(String(body['error']), candidate.message);
   }
   const unsupported = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'DELETE'));
+    request('/better-compaction/policy?session=s1', 'DELETE'));
   assert.equal(unsupported.status, 405);
   assert.match(String((await payload(unsupported))['error']), /method not allowed/u);
   assert.equal(existsSync(sessionPolicyPath(root, 's1')), false);
@@ -649,11 +649,11 @@ test('bad input answers a 400 JSON error and changes nothing', async (t) => {
 
 test('a memory-only mount reads an empty policy and refuses a write', async () => {
   const host = makeHost(null);
-  const read = await handlePolicyRequest(host, request('/cremator/policy?session=s1'));
+  const read = await handlePolicyRequest(host, request('/better-compaction/policy?session=s1'));
   assert.equal(read.status, 200);
   assert.deepEqual((await payload(read))['policy'], {});
   const write = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { enabled: false }));
+    request('/better-compaction/policy?session=s1', 'PUT', { enabled: false }));
   assert.equal(write.status, 400);
   assert.match(String((await payload(write))['error']), /durable storage root/u);
 });
@@ -661,7 +661,7 @@ test('a memory-only mount reads an empty policy and refuses a write', async () =
 test('registration reuses the webserver registrar seam', async (t) => {
   const root = makeRoot(t);
   const host = makeHost(root);
-  assert.equal(POLICY_ROUTE_PATH, '/cremator/policy');
+  assert.equal(POLICY_ROUTE_PATH, '/better-compaction/policy');
   assert.equal(registerPolicyRoute(undefined, host), null);
   assert.equal(registerPolicyRoute({}, host), null);
 
@@ -684,13 +684,13 @@ test('the route is handler-shaped and serves GET and PUT through the host plane'
   const dispose = registerPolicyRoute(server, host);
   assert.ok(dispose !== null);
   try {
-    const read = await throughRoute(server, 'GET', '/cremator/policy?session=s1',
+    const read = await throughRoute(server, 'GET', '/better-compaction/policy?session=s1',
       { host: SITE });
     assert.equal(read.status, 200);
     assert.equal(read.headers['cache-control'], 'no-store');
     assert.equal(JSON.parse(read.body)['sessionId'], 's1');
 
-    const write = await throughRoute(server, 'PUT', '/cremator/policy?session=s1',
+    const write = await throughRoute(server, 'PUT', '/better-compaction/policy?session=s1',
       { host: SITE, origin: `http://${SITE}`, 'content-type': 'application/json' },
       JSON.stringify({ enabled: false, t1TriggerRatio: 0.3 }));
     assert.equal(write.status, 200, write.body);
@@ -698,7 +698,7 @@ test('the route is handler-shaped and serves GET and PUT through the host plane'
     assert.deepEqual(written['policy'], { enabled: false, t1TriggerRatio: 0.3 });
     assert.ok(existsSync(sessionPolicyPath(root, 's1')), 'the write reached the store');
 
-    const again = await throughRoute(server, 'GET', '/cremator/policy?session=s1', { host: SITE });
+    const again = await throughRoute(server, 'GET', '/better-compaction/policy?session=s1', { host: SITE });
     assert.deepEqual((JSON.parse(again.body) as Record<string, unknown>)['policy'], {
       enabled: false, t1TriggerRatio: 0.3,
     });
@@ -724,7 +724,7 @@ test('a write with a foreign or opaque origin is refused and changes nothing', a
         headers: { host: SITE, origin: `http://${SITE}`, 'sec-fetch-site': 'cross-site', ...json } },
     ];
     for (const candidate of refused) {
-      const answer = await throughRoute(server, 'PUT', '/cremator/policy?session=s1',
+      const answer = await throughRoute(server, 'PUT', '/better-compaction/policy?session=s1',
         candidate.headers, body);
       assert.equal(answer.status, 403, candidate.title);
       assert.match(String((JSON.parse(answer.body) as Record<string, unknown>)['error']),
@@ -732,7 +732,7 @@ test('a write with a foreign or opaque origin is refused and changes nothing', a
     }
     assert.equal(existsSync(sessionPolicyPath(root, 's1')), false,
       'every refused write left the store untouched');
-    const read = await throughRoute(server, 'GET', '/cremator/policy?session=s1', { host: SITE });
+    const read = await throughRoute(server, 'GET', '/better-compaction/policy?session=s1', { host: SITE });
     assert.equal(read.status, 200, 'reads keep working without an Origin');
     assert.deepEqual((JSON.parse(read.body) as Record<string, unknown>)['policy'], {});
   } finally {
@@ -748,7 +748,7 @@ test('a write with no Origin (the DSH desktop shell strips it) is accepted', asy
   assert.ok(dispose !== null);
   try {
     const body = JSON.stringify({ enabled: false, t1TriggerRatio: 0.3 });
-    const write = await throughRoute(server, 'PUT', '/cremator/policy?session=s1',
+    const write = await throughRoute(server, 'PUT', '/better-compaction/policy?session=s1',
       { host: SITE, 'content-type': 'application/json' }, body);
     assert.equal(write.status, 200, write.body);
     assert.deepEqual((JSON.parse(write.body) as Record<string, unknown>)['policy'],
@@ -773,10 +773,10 @@ test('a throwing register is named once; no web server stays silent', () => {
   assert.equal(journaled.length, 0, 'a host with no web server journals nothing');
 
   assert.equal(registerPolicyRoute({
-    register() { throw new Error('duplicate route prefix /cremator/policy'); },
+    register() { throw new Error('duplicate route prefix /better-compaction/policy'); },
   }, host, reporter), null);
   assert.equal(warnings.length, 1, 'one warn line for the thrown registration');
-  assert.match(warnings[0] ?? '', /endpoint registration failed for \/cremator\/policy/u);
+  assert.match(warnings[0] ?? '', /endpoint registration failed for \/better-compaction\/policy/u);
   assert.match(warnings[0] ?? '', /duplicate route/u);
   assert.equal(journaled.length, 1, 'one journal line for the thrown registration');
   assert.equal(journaled[0]?.['route'], POLICY_ROUTE_PATH);
@@ -787,7 +787,7 @@ test('tiered mode with no bar reports the half the latch fires at', async (t) =>
   const root = makeRoot(t);
   const host = makeHost(root, { pruneThresholdTokens: null });
   const effective = (await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1'))))['effective'] as Record<string, unknown>;
+    request('/better-compaction/policy?session=session-1'))))['effective'] as Record<string, unknown>;
   assert.equal(effective['t1TriggerRatio'], 0.5);
   assert.equal(effective['t1Tokens'], 200_000,
     'the half-window bar stands; the 40% tier line does not clamp it');
@@ -801,7 +801,7 @@ test('the T2 and T3 token readouts use the latch formulas, and a T2 above T3 is 
   ]);
   const host = makeHost(root, { sessions });
   const inverted = await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1', 'PUT',
+    request('/better-compaction/policy?session=session-1', 'PUT',
       { t2PostPassRatio: 0.45, tierLineRatio: 0.33 }));
   assert.equal(inverted.status, 200, 'accepts a T2 above the T3 line');
   const invertedBody = await payload(inverted);
@@ -813,7 +813,7 @@ test('the T2 and T3 token readouts use the latch formulas, and a T2 above T3 is 
   assert.equal(invertedEffective['tierLineRatio'], 0.33);
   assert.equal(invertedEffective['t3Tokens'], 33_001, 'T3 is the tier line: ceil');
   const written = await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1', 'PUT',
+    request('/better-compaction/policy?session=session-1', 'PUT',
       { t2PostPassRatio: 0.33, tierLineRatio: 0.45 }));
   assert.equal(written.status, 200);
   const effective = (await payload(written))['effective'] as Record<string, unknown>;
@@ -831,7 +831,7 @@ test('an unrelated patch preserves a stale inherited T2 instead of clamping it',
   ]);
   const host = makeHost(root, { sessions, store });
   const written = await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1', 'PUT', { enabled: false }));
+    request('/better-compaction/policy?session=session-1', 'PUT', { enabled: false }));
   assert.equal(written.status, 200);
   const body = await payload(written);
   assert.equal((body['policy'] as Record<string, unknown>)['t2PostPassRatio'], 0.45,
@@ -862,7 +862,7 @@ test('whole percents 50/40 are stored, T1 stays independent and the T3 cap holds
       ['s-50-40', { windowTokens, triggerView: () => trigger }],
     ]);
     const written = await handlePolicyRequest(makeHost(root, { store, sessions }),
-      request('/cremator/policy?session=s-50-40', 'PUT',
+      request('/better-compaction/policy?session=s-50-40', 'PUT',
         { t1TriggerRatio: 0.25, t2PostPassRatio: 0.5, tierLineRatio: 0.4 }));
     assert.equal(written.status, 200, 'T2 50 above T3 40 is not a refusal');
     const body = await payload(written);
@@ -886,7 +886,7 @@ test('a stored tier-1 ratio above the line reports its own effective value',
     ]);
     const host = makeHost(root, { sessions });
     const written = await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { t1TriggerRatio: 0.8 }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { t1TriggerRatio: 0.8 }));
     const body = await payload(written);
     assert.deepEqual(body['policy'], { t1TriggerRatio: 0.8 },
       'the file keeps the value the drag wrote');
@@ -898,7 +898,7 @@ test('a stored tier-1 ratio above the line reports its own effective value',
 test('the retired tier-schedule keys stay ignored', async (t) => {
   const root = makeRoot(t);
   const written = await handlePolicyRequest(makeHost(root),
-    request('/cremator/policy?session=s1', 'PUT',
+    request('/better-compaction/policy?session=s1', 'PUT',
       { t2MinT1Count: 3, t3MinT2Count: 1, tierLineRatio: 0.6 }));
   assert.equal(written.status, 200);
   const body = await payload(written);
@@ -929,7 +929,7 @@ test('a stored 0.9 tier line is shown at the effective cap, not rewritten',
     };
     const small = sessionsAt(200_000, 134_464);
     const written = await handlePolicyRequest(makeHost(root, { store, sessions: small }),
-      request('/cremator/policy?session=s-line', 'PUT', { tierLineRatio: 0.9 }));
+      request('/better-compaction/policy?session=s-line', 'PUT', { tierLineRatio: 0.9 }));
     const writtenBody = await payload(written);
     assert.deepEqual(writtenBody['policy'], { tierLineRatio: 0.9 },
       'the stored slider value is kept verbatim');
@@ -940,7 +940,7 @@ test('a stored 0.9 tier line is shown at the effective cap, not rewritten',
     assert.equal(writtenEffective['t3MaxPercent'], 99);
 
     const read = await payload(await handlePolicyRequest(
-      makeHost(root, { store, sessions: small }), request('/cremator/policy?session=s-line')));
+      makeHost(root, { store, sessions: small }), request('/better-compaction/policy?session=s-line')));
     assert.deepEqual(read['policy'], { tierLineRatio: 0.9 });
     const smallEffective = read['effective'] as Record<string, unknown>;
     assert.equal(smallEffective['tierLineRatio'], 0.9,
@@ -949,7 +949,7 @@ test('a stored 0.9 tier line is shown at the effective cap, not rewritten',
 
     const large = await payload(await handlePolicyRequest(
       makeHost(root, { store, sessions: sessionsAt(400_000, 320_000) }),
-      request('/cremator/policy?session=s-line')));
+      request('/better-compaction/policy?session=s-line')));
     assert.deepEqual(large['policy'], { tierLineRatio: 0.9 },
       'the same stored value on the same session id');
     const largeEffective = large['effective'] as Record<string, unknown>;
@@ -972,7 +972,7 @@ test('an existing session reports the window its model header names', async (t) 
       sessionId === 'existing' ? 128_000 : null,
   });
   const body = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=existing')));
+    request('/better-compaction/policy?session=existing')));
   assert.equal(body['windowTokens'], 128_000,
     'the lazily resolved window is shown before the first request');
   const effective = body['effective'] as Record<string, unknown>;
@@ -994,7 +994,7 @@ test('a live entry wins over the lazy existing-session window', async (t) => {
     resolveWindowTokens: async () => { asked += 1; return 999_999; },
   });
   const body = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=live')));
+    request('/better-compaction/policy?session=live')));
   assert.equal(body['windowTokens'], 200_000);
   assert.equal(asked, 0, 'a live window never asks the host session list');
 });
@@ -1006,7 +1006,7 @@ test('an unknown model stays null rather than inventing a window', async (t) => 
     resolveWindowTokens: async () => null,
   });
   const body = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=unknown-model')));
+    request('/better-compaction/policy?session=unknown-model')));
   assert.equal(body['windowTokens'], null);
   const effective = body['effective'] as Record<string, unknown>;
   assert.equal(effective['t1Tokens'], null);
@@ -1033,9 +1033,9 @@ test('two reads of the same provider/model use one resolution', async (t) => {
     },
   });
   const first = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=first')));
+    request('/better-compaction/policy?session=first')));
   const second = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=second')));
+    request('/better-compaction/policy?session=second')));
   assert.equal(first['windowTokens'], 128_000);
   assert.equal(second['windowTokens'], 128_000);
   assert.equal(calls, 1, 'the second read came from the cache');
@@ -1047,7 +1047,7 @@ test('a bar above the context window is refused at save, naming both numbers', a
   const root = makeRoot(t);
   const host = makeHost(root, { configWindowTokens: 400_000 });
   const response = await handlePolicyRequest(host, request(
-    '/cremator/policy?session=session-1', 'PUT', { pruneThresholdTokens: 520_000 }));
+    '/better-compaction/policy?session=session-1', 'PUT', { pruneThresholdTokens: 520_000 }));
   assert.equal(response.status, 400, 'the save is refused, not clamped');
   const body = await payload(response);
   assert.match(String(body['error']), /520000/, 'the refused value is named');
@@ -1062,7 +1062,7 @@ test('a stored bar a shrunken window has overtaken is reported, never clamped', 
   store.write(root, 'session-1', { pruneThresholdTokens: 420_000 });
   const body = await payload(await handlePolicyRequest(
     makeHost(root, { store, configWindowTokens: 300_000 }),
-    request('/cremator/policy?session=session-1')));
+    request('/better-compaction/policy?session=session-1')));
   assert.equal(body['windowTokens'], 300_000);
   assert.equal(body['t1BarTokens'], 420_000,
     'the saved bar is drawn as it was saved, not cut to the window');
@@ -1074,7 +1074,7 @@ test('a session with no latch still answers a next-fire line', async (t) => {
   const root = makeRoot(t);
   const body = await payload(await handlePolicyRequest(
     makeHost(root, { configWindowTokens: 400_000 }),
-    request('/cremator/policy?session=session-fork')));
+    request('/better-compaction/policy?session=session-fork')));
   const trigger = body['trigger'] as Record<string, unknown>;
   assert.notEqual(trigger, null, 'a cold view is answered, not null');
   assert.equal(trigger['baselineTokens'], null, 'no baseline yet');
@@ -1097,7 +1097,7 @@ test("a cold session's next-fire bar is the model entry's bar, not a second chai
     }),
   });
   const body = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-cold-entry')));
+    request('/better-compaction/policy?session=s-cold-entry')));
   assert.equal(body['t1BarTokens'], 60_000,
     "the slider reports the entry's 30% of 200,000");
   const trigger = body['trigger'] as Record<string, unknown>;
@@ -1112,7 +1112,7 @@ test('a saved bar reaches the live latch at the save, not at the next boundary',
   const applied: string[] = [];
   const host = makeHost(root, { applyPolicyNow: sessionId => { applied.push(sessionId); } });
   const response = await handlePolicyRequest(host,
-    request('/cremator/policy?session=session-1', 'PUT', { t1TriggerRatio: 0.2 }));
+    request('/better-compaction/policy?session=session-1', 'PUT', { t1TriggerRatio: 0.2 }));
   assert.equal(response.status, 200);
   assert.deepEqual(applied, ['session-1'], 'the mount applied the saved file once');
 });
@@ -1151,45 +1151,45 @@ test('reset, save-as-default and the model record reach every live latch at the 
     });
 
     await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { t1TriggerRatio: 0.2 }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { t1TriggerRatio: 0.2 }));
     assert.deepEqual(applied, ['session-1']);
     applied.length = 0;
 
     const reset = await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { reset: true }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { reset: true }));
     assert.equal(reset.status, 200);
     assert.deepEqual(applied, ['session-1'], 'the cleared record reaches the live latch');
 
     applied.length = 0;
     await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { reset: true }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { reset: true }));
     assert.deepEqual(applied, []);
 
     const saved = await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { saveAsDefault: true }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { saveAsDefault: true }));
     assert.equal(saved.status, 200);
     assert.deepEqual(applied, ['session-1', 'session-2']);
 
     applied.length = 0;
     await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { saveAsDefault: true }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { saveAsDefault: true }));
     assert.deepEqual(applied, []);
 
     applied.length = 0;
     const record = { differentiateModels: true, models: { 'p/m': { t1Percent: 50 } } };
     await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { modelSettings: record }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { modelSettings: record }));
     assert.deepEqual(applied, ['session-1', 'session-2']);
     applied.length = 0;
     await handlePolicyRequest(host,
-      request('/cremator/policy?session=session-1', 'PUT', { modelSettings: record }));
+      request('/better-compaction/policy?session=session-1', 'PUT', { modelSettings: record }));
     assert.deepEqual(applied, []);
 
     applied.length = 0;
-    await handlePolicyRequest(host, request('/cremator/policy', 'PUT', { resetDefaults: true }));
+    await handlePolicyRequest(host, request('/better-compaction/policy', 'PUT', { resetDefaults: true }));
     assert.deepEqual(applied, ['session-1', 'session-2']);
     applied.length = 0;
-    await handlePolicyRequest(host, request('/cremator/policy', 'PUT', { resetDefaults: true }));
+    await handlePolicyRequest(host, request('/better-compaction/policy', 'PUT', { resetDefaults: true }));
     assert.deepEqual(applied, []);
   });
 
@@ -1216,7 +1216,7 @@ test('the dock reads the latch\'s own stand-down decision, not a second rule', a
   ]);
   const body = await payload(await handlePolicyRequest(
     makeHost(root, { configWindowTokens: 500_000, sessions }),
-    request('/cremator/policy?session=session-1')));
+    request('/better-compaction/policy?session=session-1')));
   const answered = body['trigger'] as Record<string, unknown>;
   assert.equal(answered['stoodDown'], true, 'the popover is told the tier is stood down');
   assert.equal(answered['stoodDownAtTokens'], 400_000, 'and the point the fold runs at');
@@ -1231,7 +1231,7 @@ test('a stood-down tier 1 reaches the dock, so it can name the point instead of 
       foldArmed: true, foldAtTokens: 400_000, foldAtSource: 'compaction-point',
       ...(t1StoodDownOf(true, false) ? { stoodDown: true, stoodDownAtTokens: 400_000 } : {}) }),
   }]]) });
-  const body = await payload(await handlePolicyRequest(host, request('/cremator/policy?session=session-1')));
+  const body = await payload(await handlePolicyRequest(host, request('/better-compaction/policy?session=session-1')));
   const trigger = body['trigger'] as Record<string, unknown>;
   assert.equal(trigger['stoodDown'], true, 'the dock learns the tier is stood down');
   assert.equal(trigger['stoodDownAtTokens'], 400_000, 'and the host point the fold will run at');
@@ -1254,7 +1254,7 @@ test('the policy read answers the per-model record and names the layer in force'
       modelKeys: async () => { asks += 1; return ['deepseek/chat', 'x/y']; },
     });
     const body = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-model&open=1')));
+      request('/better-compaction/policy?session=s-model&open=1')));
     assert.deepEqual(body['modelSettings'], {
       differentiateModels: true, subagentsInheritParent: false,
       models: { 'deepseek/chat': { enabled: false, t1Percent: 30 } },
@@ -1270,10 +1270,10 @@ test('the policy read answers the per-model record and names the layer in force'
       + 'and the stop near compaction switch');
     assert.equal(asks, 1, "the popover's open is the one list moment");
 
-    await handlePolicyRequest(host, request('/cremator/policy?session=s-model', 'PUT',
+    await handlePolicyRequest(host, request('/better-compaction/policy?session=s-model', 'PUT',
       { t1TriggerRatio: 0.5 }));
     const after = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-model')));
+      request('/better-compaction/policy?session=s-model')));
     assert.equal(after['settingsLayer'], 'mixed');
     assert.match(String(after['settingsStatus']),
       /this session's own saved settings for the T1 size/,
@@ -1298,7 +1298,7 @@ test('a file naming one value does not name the layer that holds the bar',
       }),
     });
     const body = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     assert.equal(body['t1BarTokens'], 40_000, 'the bar in force is the entry 20% of 200,000');
     assert.equal(body['settingsLayer'], 'mixed',
       'the file, the entry and the defaults each supply a value');
@@ -1320,7 +1320,7 @@ test('a file naming one value does not name the layer that holds the bar',
       sessions: new Map([['s1', {
         windowTokens: 200_000, windowProvider: 'deepseek', windowModel: 'chat',
       } as PolicyRouteSession]]),
-    }), request('/cremator/policy?session=s1')));
+    }), request('/better-compaction/policy?session=s1')));
     assert.equal(full['settingsLayer'], 'session');
     assert.equal(full['settingsStatus'], "In force: this session's own saved settings");
   });
@@ -1345,7 +1345,7 @@ test('a host whose model list throws still answers the record',
       modelKeys: async () => { throw new Error('no catalog'); },
     });
     const body = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-model')));
+      request('/better-compaction/policy?session=s-model')));
     assert.deepEqual(body['modelKeys'], []);
     assert.equal((body['modelSettings'] as Record<string, unknown>)['differentiateModels'], false);
   });
@@ -1364,22 +1364,22 @@ test('the model list is asked at the open and the two saves, and nowhere else',
       saveModelSettings: async () => undefined,
       saveDefaults: async () => undefined,
     });
-    await handlePolicyRequest(host, request('/cremator/policy?session=s1&open=1'));
+    await handlePolicyRequest(host, request('/better-compaction/policy?session=s1&open=1'));
     assert.equal(asks, 1, 'popover open: 1');
-    await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'PUT',
+    await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'PUT',
       { t1TriggerRatio: 0.5 }));
     assert.equal(asks, 1, 'slider save: 0');
-    await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'PUT', { reset: true }));
+    await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'PUT', { reset: true }));
     assert.equal(asks, 1, 'session reset: 0');
-    await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'PUT',
+    await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'PUT',
       { saveAsDefault: true }));
     assert.equal(asks, 1, 'saveAsDefault: 0, its answer is not one of the three moments');
-    await handlePolicyRequest(host, request('/cremator/policy?session=s1', 'PUT',
+    await handlePolicyRequest(host, request('/better-compaction/policy?session=s1', 'PUT',
       { modelSettings: { differentiateModels: true, models: {} } }));
     assert.equal(asks, 2, 'modelSettings save: 1');
-    await handlePolicyRequest(host, request('/cremator/policy?defaults=1'));
+    await handlePolicyRequest(host, request('/better-compaction/policy?defaults=1'));
     assert.equal(asks, 2, 'config page read: 0');
-    await handlePolicyRequest(host, request('/cremator/policy', 'PUT', { resetDefaults: true }));
+    await handlePolicyRequest(host, request('/better-compaction/policy', 'PUT', { resetDefaults: true }));
     assert.equal(asks, 2, 'defaults reset: 0');
   });
 
@@ -1398,7 +1398,7 @@ test('the status line names the parent settings a subagent runs, not its own lay
       }),
     });
     const body = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=child')));
+      request('/better-compaction/policy?session=child')));
     assert.equal(body['settingsSource'], 'parent');
     assert.equal(body['settingsLayer'], 'mixed');
     assert.equal(body['settingsStatus'], "In force: the parent session's model entry for the "
@@ -1419,7 +1419,7 @@ test('an entry above the window keeps its off switch and the line names the refu
       }),
     });
     const body = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     assert.equal(body['settingsLayer'], 'mixed');
     assert.equal(body['settingsStatus'], "In force: this model's entry for the automatic "
       + 'trigger switch; the all-sessions defaults for the T1 size, the tier 2 share, the tier 3 '
@@ -1437,7 +1437,7 @@ test('the T1 slider and count show the model entry in force, else today\'s value
         models: { 'p/m': { t1Percent: 50 } } }),
     });
     const entry = await payload(await handlePolicyRequest(withEntry,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     const effective = entry['effective'] as Record<string, unknown>;
     assert.equal(entry['t1BarTokens'], 100_000, 'the count is the entry\'s bar, not 60,000');
     assert.equal(effective['t1TriggerRatio'], 0.5, 'the share is the entry\'s, not 0.3');
@@ -1449,7 +1449,7 @@ test('the T1 slider and count show the model entry in force, else today\'s value
       modelSettings: () => ({ differentiateModels: false, models: {} }),
     });
     const plain = await payload(await handlePolicyRequest(withoutEntry,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     assert.equal(plain['t1BarTokens'], 60_000, 'with the switch off the slider keeps today\'s 60,000');
     assert.equal((plain['effective'] as Record<string, unknown>)['t1TriggerRatio'], 0.3,
       'and today\'s 30%, not an invented number');
@@ -1472,7 +1472,7 @@ test('a subagent with the override on shows the parent\'s bar, not its own',
         models: { 'p/m': { t1Percent: 50 } } }),
     });
     const body = await payload(await handlePolicyRequest(host,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     const effective = body['effective'] as Record<string, unknown>;
     assert.equal(body['settingsSource'], 'parent', 'the parent is the layer in force');
     assert.equal(body['t1BarTokens'], 100_000, 'the shown count is the parent\'s 100,000');
@@ -1498,7 +1498,7 @@ test('a subagent with the override on answers only the parent\'s file',
       modelSettings: () => ({ differentiateModels: true, subagentsInheritParent: true,
         models: {} }) });
     const body = await payload(await handlePolicyRequest(on,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     const effective = body['effective'] as Record<string, unknown>;
     assert.deepEqual(body['policy'], {},
       'no field still holds the child\'s own stored share');
@@ -1515,9 +1515,9 @@ test('a subagent with the override on answers only the parent\'s file',
         models: {} }) });
     const control = makeHost(root, { store, sessions: sessions(), parentSessionOf: () => 'p1' });
     const offBody = await payload(await handlePolicyRequest(off,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     const controlBody = await payload(await handlePolicyRequest(control,
-      request('/cremator/policy?session=s1')));
+      request('/better-compaction/policy?session=s1')));
     for (const key of ['policy', 'effective', 't1BarTokens', 'settingsSource',
       'settingsStatus', 'settingsLayer']) {
       assert.deepEqual(offBody[key], controlBody[key], `override off: ${key} is today\'s answer`);
@@ -1534,14 +1534,14 @@ test('a policy save and a save-as-default carry prunePrefetch', async (t) => {
     saveDefaults: async stored => { saved = stored; },
   });
   const put = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { prunePrefetch: true }));
+    request('/better-compaction/policy?session=s1', 'PUT', { prunePrefetch: true }));
   assert.equal(put.status, 200);
   const read = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1')));
+    request('/better-compaction/policy?session=s1')));
   assert.equal((read['effective'] as Record<string, unknown>)['prunePrefetch'], true);
   assert.equal((read['policy'] as Record<string, unknown>)['prunePrefetch'], true);
   const all = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s1', 'PUT', { saveAsDefault: true }));
+    request('/better-compaction/policy?session=s1', 'PUT', { saveAsDefault: true }));
   assert.equal(all.status, 200);
   assert.equal(saved.prunePrefetch, true, 'the all-sessions default carries the switch');
 });
@@ -1561,7 +1561,7 @@ test('the GET reports the armed fold and the point it runs at', async (t) => {
     foldArmed: true, foldAtTokens: 320_000, foldAtSource: 'compaction-point',
   });
   const onBody = await payload(await handlePolicyRequest(makeHost(root, { store, sessions: on }),
-    request('/cremator/policy?session=s-fold')));
+    request('/better-compaction/policy?session=s-fold')));
   const onTrigger = onBody['trigger'] as Record<string, unknown>;
   assert.equal(onTrigger['foldArmed'], true, 'the armed fold is reported');
   assert.equal(onTrigger['foldAtTokens'], 320_000,
@@ -1578,7 +1578,7 @@ test('the GET reports the armed fold and the point it runs at', async (t) => {
   });
   const host = makeHost(root, { store, sessions: off });
   const offBody = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-fold', 'PUT',
+    request('/better-compaction/policy?session=s-fold', 'PUT',
       { stopAutoTriggerNearCompaction: false })));
   const offTrigger = offBody['trigger'] as Record<string, unknown>;
   assert.equal(offBody['policy'] instanceof Object, true);
@@ -1597,7 +1597,7 @@ test('the GET reports the armed fold and the point it runs at', async (t) => {
     rearmAt: null, rearmCapped: false,
   });
   const idleBody = await payload(await handlePolicyRequest(makeHost(root, { store, sessions: idle }),
-    request('/cremator/policy?session=s-fold')));
+    request('/better-compaction/policy?session=s-fold')));
   const idleTrigger = idleBody['trigger'] as Record<string, unknown>;
   assert.equal(idleTrigger['foldArmed'], undefined, 'no fold due, no fold field');
   assert.equal(idleTrigger['foldAtTokens'], undefined);
@@ -1633,12 +1633,12 @@ test('a load repairs only the value that does not fit and spends its words on th
   });
 
   const valid = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-valid&open=1')));
+    request('/better-compaction/policy?session=s-valid&open=1')));
   assert.deepEqual(valid['policy'], { t1TriggerRatio: 0.35, pruneThresholdTokens: 100_000 });
   assert.deepEqual(valid['resets'], [], 'a valid value is never reset');
 
   const open = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-reset&open=1')));
+    request('/better-compaction/policy?session=s-reset&open=1')));
   assert.deepEqual(open['policy'], { t1TriggerRatio: 0.35, stopAutoTriggerNearCompaction: false },
     'only the bar above the window reset');
   assert.deepEqual(open['resets'], [
@@ -1649,7 +1649,7 @@ test('a load repairs only the value that does not fit and spends its words on th
     'the reset is on disk for the next load');
 
   const poll = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-reset')));
+    request('/better-compaction/policy?session=s-reset')));
   assert.deepEqual(poll['resets'], [], 'a later poll spends no words');
   assert.deepEqual(poll['policy'], open['policy'], 'and keeps every surviving value');
 });

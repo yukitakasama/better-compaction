@@ -157,7 +157,7 @@ function silentLlm(): {
   };
 }
 
-test('the /cremate command rejects extra text before opening anything', async () => {
+test('the /better-compaction command rejects extra text before opening anything', async () => {
   const begins: unknown[] = [];
   const followups: unknown[] = [];
   const cancels: unknown[] = [];
@@ -170,16 +170,16 @@ test('the /cremate command rejects extra text before opening anything', async ()
     followup: (message: unknown) => { followups.push(message); },
   };
   assert.deepEqual(await command.handler({ rawInput: ' please ', agent }),
-    { kind: 'error', text: 'Use /cremate with no extra text.' });
+    { kind: 'error', text: 'Use /better-compaction with no extra text.' });
   assert.deepEqual(await command.handler({ rawInput: 'please' }),
-    { kind: 'error', text: 'Use /cremate with no extra text.' },
+    { kind: 'error', text: 'Use /better-compaction with no extra text.' },
     'the usage card wins over the no-session card');
   assert.equal(begins.length, 0, 'no request is recorded');
   assert.equal(followups.length, 0, 'no turn is opened');
   assert.equal(cancels.length, 0, 'nothing was recorded, so nothing is dropped');
 });
 
-test('the /cremate command opens one marker turn and returns the queued card at once', async () => {
+test('the /better-compaction command opens one marker turn and returns the queued card at once', async () => {
   const hand = deferredWait();
   const begins: { sessionId: string; messageId: string; commandId: string | undefined }[] = [];
   const followups: unknown[] = [];
@@ -190,7 +190,7 @@ test('the /cremate command opens one marker turn and returns the queued card at 
     },
     cancel: () => {},
   });
-  assert.equal(command.name, 'cremate');
+  assert.equal(command.name, 'better-compaction');
   assert.equal(typeof command.handler, 'function');
 
   const card = await command.handler({
@@ -216,11 +216,11 @@ test('the /cremate command opens one marker turn and returns the queued card at 
   assert.equal(message.id, begins[0]?.messageId, 'the turn carries the request\'s marker id');
   assert.equal(message.role, 'user');
   assert.equal(message.source?.kind, CREMATE_MESSAGE_SOURCE,
-    'the marker is CREMATOR-attributed, not a typed /cremate message');
+    'the marker is CREMATOR-attributed, not a typed /better-compaction message');
   assert.equal(message.source?.commandId, 'command-1',
     'the marker names the command, as native compaction names sourceCommandId');
-  assert.notEqual(message.content?.[0]?.text, '/cremate',
-    'the typed /cremate trigger must never see this message');
+  assert.notEqual(message.content?.[0]?.text, '/better-compaction',
+    'the typed /better-compaction trigger must never see this message');
 });
 
 test('a busy begin returns the busy card and opens no turn', async () => {
@@ -280,7 +280,7 @@ test('a busy begin returns the busy card and opens no turn', async () => {
     }
   });
 
-test('the /cremate handler returns queued at once and the claimed marker turn still runs the pass',
+test('the /better-compaction handler returns queued at once and the claimed marker turn still runs the pass',
   async () => {
   const root = mkdtempSync(join(tmpdir(), 'cremator-command-queued-'));
   const records: { kind: string; [field: string]: unknown }[] = [];
@@ -485,7 +485,7 @@ test("a summarized press with no host reading states the deferral",
   }
 });
 
-test('the /cremate command refuses an invocation with no live session', async () => {
+test('the /better-compaction command refuses an invocation with no live session', async () => {
   let begun = false;
   const command = createCremateCommand({
     begin: () => { begun = true; return deferredWait().wait; },
@@ -535,7 +535,7 @@ test('the mount records one prune request per session, however it arrives', asyn
   }
 });
 
-test('plugin apply registers /cremate and unload removes it', async () => {
+test('plugin apply registers /better-compaction and unload removes it', async () => {
   const registered: DshCommand[] = [];
   let unregistered = 0;
   const cleanups: (() => unknown)[] = [];

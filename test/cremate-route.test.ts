@@ -144,7 +144,7 @@ test('the route runs the rung line against the live agent ctx.agents names', asy
     assert.ok(call !== undefined);
     assert.equal(call.agent, subagent,
       'the exact live Agent the registry returned is the one the line runs against');
-    assert.equal(call.line, '/cremate-t2', 'the tier-2 press runs the tier-2 command');
+    assert.equal(call.line, '/better-compaction-t2', 'the tier-2 press runs the tier-2 command');
     assert.deepEqual(call.attachments, [], 'a press carries no submitted attachment');
     assert.ok(call.signal instanceof AbortSignal, 'the line gets a real cancellation signal');
 
@@ -152,7 +152,7 @@ test('the route runs the rung line against the live agent ctx.agents names', asy
     await handler(nodeRequest('POST', CREMATE_ROUTE_PATH, sameOrigin(),
       JSON.stringify({ sessionId: 'subagent-7', tier: 't1' })), tier1.response);
     assert.equal(tier1.answer.status, 200);
-    assert.equal(calls[1]?.line, '/cremate', 'the tier-1 press runs the tier-1 command');
+    assert.equal(calls[1]?.line, '/better-compaction', 'the tier-1 press runs the tier-1 command');
     assert.equal(calls[1]?.agent, subagent, 'the same live Agent serves the second press');
   } finally {
     await host.close();

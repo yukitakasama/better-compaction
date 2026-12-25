@@ -231,7 +231,7 @@ test('the save item writes the session numbers through the host editor', async (
   const host = makeHost(root, { saves, defaults: () => saves[0] ?? {} });
 
   const response = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-1', 'PUT', { saveAsDefault: true }));
+    request('/better-compaction/policy?session=s-1', 'PUT', { saveAsDefault: true }));
   assert.equal(response.status, 200);
   const body = await payload(response);
   assert.deepEqual(body['savedAsDefault'], {
@@ -242,24 +242,24 @@ test('the save item writes the session numbers through the host editor', async (
   assert.deepEqual(saves, [body['savedAsDefault']]);
 
   const bare = await handlePolicyRequest(makeHost(root, { withEditor: false }),
-    request('/cremator/policy?session=s-1', 'PUT', { saveAsDefault: true }));
+    request('/better-compaction/policy?session=s-1', 'PUT', { saveAsDefault: true }));
   assert.equal(bare.status, 400);
   assert.match(String((await payload(bare))['error']), /cannot store the all-sessions defaults/);
 
   const refused = await handlePolicyRequest(makeHost(root, {
     editorRefuses: 'the host config editor is not available in this profile',
-  }), request('/cremator/policy?session=s-1', 'PUT', { saveAsDefault: true }));
+  }), request('/better-compaction/policy?session=s-1', 'PUT', { saveAsDefault: true }));
   assert.equal(refused.status, 400);
   assert.equal((await payload(refused))['error'],
     'the host config editor is not available in this profile');
 
   const mixed = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-1', 'PUT', { saveAsDefault: true, enabled: false }));
+    request('/better-compaction/policy?session=s-1', 'PUT', { saveAsDefault: true, enabled: false }));
   assert.equal(mixed.status, 400);
   assert.match(String((await payload(mixed))['error']), /cannot be combined/);
 
   const view = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-1')));
+    request('/better-compaction/policy?session=s-1')));
   assert.equal((view['effective'] as Record<string, unknown>)['t1TriggerRatio'], 0.25);
   assert.equal(view['t1BarTokens'], 100_000);
   assert.deepEqual(view['allSessions'], body['savedAsDefault']);
@@ -301,28 +301,28 @@ test('a reset, a save-as-default and a model record reach a live latch at the sa
     };
 
     assert.equal((await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-a', 'PUT', { t1TriggerRatio: 0.2 }))).status, 200);
+      request('/better-compaction/policy?session=s-a', 'PUT', { t1TriggerRatio: 0.2 }))).status, 200);
     assert.equal(sessionA.pruneTrigger.threshold, 80_000, 'the live latch took 20% of the window');
     assert.equal(sessionB.pruneTrigger.threshold, 100_000);
 
     assert.equal((await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-a', 'PUT', { saveAsDefault: true }))).status, 200);
+      request('/better-compaction/policy?session=s-a', 'PUT', { saveAsDefault: true }))).status, 200);
     assert.equal(sessionB.pruneTrigger.threshold, 80_000,
       'the other live latch took the new default at the save');
 
     const beforeUnchanged = sessionB.pruneTrigger.tierState;
     assert.equal((await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-a', 'PUT', { saveAsDefault: true }))).status, 200);
+      request('/better-compaction/policy?session=s-a', 'PUT', { saveAsDefault: true }))).status, 200);
     assert.equal(sessionB.pruneTrigger.threshold, 80_000);
     assert.deepEqual(sessionB.pruneTrigger.tierState, beforeUnchanged,
       'an unchanged save leaves the latch exactly as it was');
 
     const sessionC = await mount.sessionFor('s-c', fake('s-c'));
     assert.equal((await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-c', 'PUT', { t1TriggerRatio: 0.3 }))).status, 200);
+      request('/better-compaction/policy?session=s-c', 'PUT', { t1TriggerRatio: 0.3 }))).status, 200);
     assert.equal(sessionC.pruneTrigger.threshold, 120_000);
     assert.equal((await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-c', 'PUT', { reset: true }))).status, 200);
+      request('/better-compaction/policy?session=s-c', 'PUT', { reset: true }))).status, 200);
     assert.equal(sessionC.pruneTrigger.threshold, 80_000,
       'the cleared latch resolves the saved default at the save');
 
@@ -330,7 +330,7 @@ test('a reset, a save-as-default and a model record reach a live latch at the sa
     sessionB.windowModel = 'm';
     const record = { differentiateModels: true, models: { 'p/m': { t1Percent: 50 } } };
     const modelSaved = await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-b', 'PUT', { modelSettings: record }));
+      request('/better-compaction/policy?session=s-b', 'PUT', { modelSettings: record }));
     assert.equal(modelSaved.status, 200);
     assert.equal((await payload(modelSaved))['t1BarTokens'], 200_000,
       'the answer and the latch draw the same bar on the same render');
@@ -339,7 +339,7 @@ test('a reset, a save-as-default and a model record reach a live latch at the sa
 
     const beforeModelRepeat = sessionB.pruneTrigger.tierState;
     assert.equal((await handlePolicyRequest(host,
-      request('/cremator/policy?session=s-b', 'PUT', { modelSettings: record }))).status, 200);
+      request('/better-compaction/policy?session=s-b', 'PUT', { modelSettings: record }))).status, 200);
     assert.equal(sessionB.pruneTrigger.threshold, 200_000);
     assert.deepEqual(sessionB.pruneTrigger.tierState, beforeModelRepeat);
   });
@@ -474,7 +474,7 @@ test('the config page registers under the row key and writes each field by name'
   t.after(client.restore);
   const page = client.registrations.find(entry => entry.options['name'] === 'plugins.row.config');
   assert.ok(page, 'the page registered: a keyed slot needs options.key, not options.id');
-  assert.equal(page.options['key'], 'cremator-dsh#cremator',
+  assert.equal(page.options['key'], 'better-compaction#better-compaction',
     'the key the Plugins page looks up: rowConfigKey(package, rowId)');
   assert.equal(page.options['id'], undefined, 'id belongs to a list slot, not this one');
 
@@ -970,7 +970,7 @@ test('an unresolved Tier 1 share saves no percent and names the gap', async (t) 
     configWindowTokens: null,
   };
   const response = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-unknown', 'PUT', { saveAsDefault: true }));
+    request('/better-compaction/policy?session=s-unknown', 'PUT', { saveAsDefault: true }));
   assert.equal(response.status, 200);
   const body = await payload(response);
   const saved = body['savedAsDefault'] as Record<string, unknown>;

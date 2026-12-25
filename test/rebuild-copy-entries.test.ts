@@ -325,7 +325,7 @@ function argsBatch(a1: number): RebuildHandoff {
   return { verdicts: [verdict], removedUnits: new Map([['unit-args-0', unit]]) };
 }
 
-test('a block the abort stops leaves no copy entry — the user\'s next /cremate is still read', async () => {
+test('a block the abort stops leaves no copy entry — the user\'s next /better-compaction is still read', async () => {
   await withBlockHarness(async (h) => {
     const { live } = h;
     const a1 = seedTwoCalls(h);
@@ -346,7 +346,7 @@ test('a block the abort stops leaves no copy entry — the user\'s next /cremate
 
     h.closeStep(2, 1, true);
     h.nextTurn(3);
-    const asked = h.user('/cremate');
+    const asked = h.user('/better-compaction');
     assert.equal(asked.seq, seqBeforeBlock + 5, 'the message lands where a copy was predicted');
     await h.preStep(3, 1);
     assert.equal(h.pruneRequests(), 1,
@@ -390,7 +390,7 @@ test('a block refused before its first row leaves no copy entry — the next eng
   });
 });
 
-test('a block with no plan leaves no copy entry — the user\'s next /cremate is still read', async () => {
+test('a block with no plan leaves no copy entry — the user\'s next /better-compaction is still read', async () => {
   await withBlockHarness(async (h) => {
     const { live } = h;
     h.openStep(1, 1);
@@ -431,7 +431,7 @@ test('a block with no plan leaves no copy entry — the user\'s next /cremate is
     h.assistant(2, 1, [{ type: 'text', text: 'It exports one constant.' }]);
     h.closeStep(2, 1, true);
     h.nextTurn(3);
-    const asked = h.user('/cremate');
+    const asked = h.user('/better-compaction');
     assert.equal(asked.seq, seqBeforeBlock + 7, 'the message lands where a copy was predicted');
     await h.preStep(3, 1);
     assert.equal(h.pruneRequests(), 1,
@@ -456,7 +456,7 @@ test('a block a thrown append cuts leaves no copy entry for a row that never lan
 
     h.closers();
     h.nextTurn(3);
-    const asked = h.user('/cremate');
+    const asked = h.user('/better-compaction');
     assert.equal(asked.seq, seqBeforeBlock + 7, 'the message lands where a copy was predicted');
     await h.preStep(3, 1);
     assert.equal(h.pruneRequests(), 1,
@@ -624,7 +624,7 @@ function trailingReasoningBatch(liveId: string, a1: number, a2: number): Rebuild
   };
 }
 
-test('a block that withholds a reasoning verdict still registers the /cremate copy, it is not read as a new ask', async () => {
+test('a block that withholds a reasoning verdict still registers the /better-compaction copy, it is not read as a new ask', async () => {
   await withBlockHarness(async (h) => {
     const { live } = h;
     h.openStep(1, 1);
@@ -641,7 +641,7 @@ test('a block that withholds a reasoning verdict still registers the /cremate co
     await h.mount();
 
     h.nextTurn(2);
-    h.user('/cremate');
+    h.user('/better-compaction');
     await h.preStep(2, 1);
     assert.equal(h.pruneRequests(), 1, `the typed ask is read once (journal: ${h.trace()})`);
 
@@ -656,7 +656,7 @@ test('a block that withholds a reasoning verdict still registers the /cremate co
       'the price row, the replacement, then the four copies of the commit plan');
 
     assert.equal(h.pruneRequests(), 1,
-      `the copied /cremate is not read as a new ask (journal: ${h.trace()})`);
+      `the copied /better-compaction is not read as a new ask (journal: ${h.trace()})`);
   });
 });
 
@@ -677,7 +677,7 @@ test('a block whose first append throws forgets every predicted copy', async () 
     await h.mount();
 
     h.nextTurn(2);
-    h.user('/cremate');
+    h.user('/better-compaction');
     await h.preStep(2, 1);
     assert.equal(h.pruneRequests(), 1, `the typed ask is read once (journal: ${h.trace()})`);
 
@@ -695,7 +695,7 @@ test('a block whose first append throws forgets every predicted copy', async () 
 
     h.closeStep(2, 1, true);
     h.nextTurn(3);
-    const asked = h.user('/cremate');
+    const asked = h.user('/better-compaction');
     assert.equal(asked.seq, seqBeforeBlock + 5, 'the message lands where a copy was predicted');
     await h.preStep(3, 1);
     assert.equal(h.pruneRequests(), 2,
@@ -750,7 +750,7 @@ test('the content-fixed result of a repaired block keeps its origin — the copy
   });
 });
 
-test('a repaired block registers its copies before the append — a copied /cremate is not read as a new ask', async () => {
+test('a repaired block registers its copies before the append — a copied /better-compaction is not read as a new ask', async () => {
   await withBlockHarness(async (h) => {
     const { live } = h;
     h.openStep(1, 1);
@@ -764,7 +764,7 @@ test('a repaired block registers its copies before the append — a copied /crem
     h.assistant(1, 2, [{ type: 'text', text: 'It holds two files.' }]);
     h.closeStep(1, 2, true);
     h.openStep(2, 1);
-    const asked = h.user('/cremate');
+    const asked = h.user('/better-compaction');
     await h.mount();
 
     await h.preStep(2, 1);
@@ -780,7 +780,7 @@ test('a repaired block registers its copies before the append — a copied /crem
     assert.equal(live.eventAt(copyOfAsk.seq)?.type, 'user/message',
       'the landed row is the copied ask');
     assert.equal(h.pruneRequests(), 0,
-      `the copied /cremate is registered before its append: it is not read as a new ask (journal: ${h.trace()})`);
+      `the copied /better-compaction is registered before its append: it is not read as a new ask (journal: ${h.trace()})`);
   });
 });
 
@@ -799,7 +799,7 @@ async function landWithheldBlock(h: BlockHarness): Promise<void> {
   h.closeStep(1, 2, true);
   await h.mount();
   h.nextTurn(2);
-  h.user('/cremate');
+  h.user('/better-compaction');
   await h.preStep(2, 1);
   h.header(OFFICIAL_ROUTE);
   h.handoffs.set(live.id, trailingReasoningBatch(live.id, a1, a2));

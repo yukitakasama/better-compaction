@@ -764,7 +764,7 @@ const RECALL_ROWS: readonly {
       const record = recallRecord(body);
       const asked: string[] = [];
       const tools = createDshTools({ recall: async id => { asked.push(id); return record; } });
-      assert.deepEqual(tools.map(tool => tool.spec.name), ['necromancy'],
+      assert.deepEqual(tools.map(tool => tool.spec.name), ['better_compaction_necromancy'],
         at('a source with no forget handler still offers recall alone'));
       const first = tools[0] as { execute(args: unknown): Promise<DshRecallOutput> } | undefined;
       assert.ok(first !== undefined, at('the recall tool is registered'));
@@ -793,7 +793,7 @@ const RECALL_ROWS: readonly {
       const record = recallRecord(body);
       const asked: string[] = [];
       const tools = createDshTools({ recall: async id => { asked.push(id); return record; } });
-      const recall = tools.find(tool => tool.spec.name === 'necromancy');
+      const recall = tools.find(tool => tool.spec.name === 'better_compaction_necromancy');
       assert.ok(recall !== undefined, at('the recall tool is registered'));
       for (const [form, id] of [
         ['receipt', record.id],
@@ -847,13 +847,13 @@ const RECALL_ROWS: readonly {
         registered.push(tool.spec.name);
         return () => undone.push(tool.spec.name);
       } }, createDshTools({ recall: async () => { throw new Error('unused'); } }));
-      assert.deepEqual(registered, ['necromancy'],
+      assert.deepEqual(registered, ['better_compaction_necromancy'],
         at('exactly one tool registers, and it is the recall tool'));
       disposable.dispose();
       disposable.dispose();
-      assert.deepEqual(undone, ['necromancy'], at('disposal is idempotent'));
+      assert.deepEqual(undone, ['better_compaction_necromancy'], at('disposal is idempotent'));
       assert.deepEqual(DSH_TOOL_SPECS.map(spec => spec.name),
-        ['forget', 'necromancy', 'history_search'],
+        ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
         at('the declared inventory keeps both names'));
       for (const spec of DSH_TOOL_SPECS) {
         assert.equal(spec.parameters['type'], 'object',
@@ -873,15 +873,15 @@ const RECALL_ROWS: readonly {
       }));
       const disposable = registerDshTools({ register: tool => () => {
         undone.push(tool.spec.name);
-        if (tool.spec.name === 'necromancy') throw cleanupError;
+        if (tool.spec.name === 'better_compaction_necromancy') throw cleanupError;
       } }, tools);
 
       assert.throws(() => disposable.dispose(), error => error === cleanupError,
         at('the first cleanup failure remains visible'));
-      assert.deepEqual(undone, ['history_search', 'necromancy', 'forget'],
+      assert.deepEqual(undone, ['history_search', 'better_compaction_necromancy', 'better_compaction_forget'],
         at('cleanup continues in reverse registration order after a throw'));
       disposable.dispose();
-      assert.deepEqual(undone, ['history_search', 'necromancy', 'forget'],
+      assert.deepEqual(undone, ['history_search', 'better_compaction_necromancy', 'better_compaction_forget'],
         at('disposal remains idempotent after a cleanup failure'));
     },
   },
@@ -900,11 +900,11 @@ const RECALL_ROWS: readonly {
         if (registrations === 3) throw registrationError;
         return () => {
           undone.push(tool.spec.name);
-          if (tool.spec.name === 'necromancy') throw cleanupError;
+          if (tool.spec.name === 'better_compaction_necromancy') throw cleanupError;
         };
       } }, tools), error => error === registrationError,
       at('rollback does not hide the registration failure'));
-      assert.deepEqual(undone, ['necromancy', 'forget'],
+      assert.deepEqual(undone, ['better_compaction_necromancy', 'better_compaction_forget'],
         at('rollback continues in reverse order after a throw'));
     },
   },

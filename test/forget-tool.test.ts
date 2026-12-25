@@ -198,7 +198,7 @@ function replacements(session: FakeSession): DshMountEvent[] {
 test('the forget spec is the declared surface, and a malformed call is a failed tool result', async () => {
   const tools = createDshTools({ recall: async () => { throw new Error('unused'); },
     forget: async () => { throw new Error('unused'); } });
-  assert.deepEqual(tools.map(candidate => candidate.spec.name), ['forget', 'necromancy'],
+  assert.deepEqual(tools.map(candidate => candidate.spec.name), ['better_compaction_forget', 'better_compaction_necromancy'],
     'forget and recall have handlers, so both are registered');
   const forget = tools[0];
   assert.ok(forget !== undefined);
@@ -229,7 +229,7 @@ test('a forget of one held unit applies as one revert, banks the bytes and recal
     const original = session.log.find(event => event.type === 'tool/result'
       && event.surfaceOp === 'append');
     assert.ok(original !== undefined);
-    const answer = await tool(host, 'forget').execute({ path: 'big.txt' });
+    const answer = await tool(host, 'better_compaction_forget').execute({ path: 'big.txt' });
     assert.deepEqual(answer, { status: 'scheduled', path: 'big.txt', ranges: [] },
       'the tool answers what it proved: one held unit holds these lines');
     assert.equal(replacements(session).length, 0, 'a tool call never applies its own removal');
@@ -258,7 +258,7 @@ test('a forget of one held unit applies as one revert, banks the bytes and recal
     assert.equal(lines[0]?.['path'], 'big.txt');
     const recallId = /necromancy (recall:sha256:[0-9a-f]{64})/u.exec(content[0]?.text ?? '')?.[1];
     assert.ok(recallId !== undefined);
-    const restored = await tool(host, 'necromancy').execute({ id: recallId }) as Record<string, unknown>;
+    const restored = await tool(host, 'better_compaction_necromancy').execute({ id: recallId }) as Record<string, unknown>;
     assert.equal(restored['text'], BODY, 'recall returns the forgotten bytes exactly');
     assert.equal(restored['byteLength'], new TextEncoder().encode(BODY).length);
     assert.equal(journal.filter(line => line['kind'] === 'forget').length, 1,
@@ -301,7 +301,7 @@ test('the turn-end boundary drains a forget too, so a one-shot run still applies
       (payload: unknown, next: () => unknown) => Promise<unknown>;
     await preStep({ agent: { session }, messages: [], turn: 1, step: 1, signal: {} },
       async () => ({ kind: 'enter', messages: [] }));
-    assert.deepEqual(await tool(host, 'forget').execute({ path: 'big.txt' }),
+    assert.deepEqual(await tool(host, 'better_compaction_forget').execute({ path: 'big.txt' }),
       { status: 'scheduled', path: 'big.txt', ranges: [] });
     assert.equal(replacements(session).length, 0, 'queued, not applied, inside the call');
     session.append('turn/end', { turn: 1 });
@@ -329,7 +329,7 @@ test('a forget resolves through a READ result, applies, and the bytes come back 
     const original = session.log.find(event => event.type === 'tool/result'
       && event.surfaceOp === 'append');
     assert.ok(original !== undefined);
-    const answer = await tool(host, 'forget')
+    const answer = await tool(host, 'better_compaction_forget')
       .execute({ path: 'notes.txt', ranges: [{ startLine: 1, endLine: 2 }] });
     assert.deepEqual(answer, { status: 'scheduled', path: 'notes.txt',
       ranges: [{ startLine: 1, endLine: 2 }] },
@@ -347,7 +347,7 @@ test('a forget resolves through a READ result, applies, and the bytes come back 
     assert.equal(journal.filter(line => line['kind'] === 'forget')[0]?.['status'], 'applied');
     const recallId = /necromancy (recall:sha256:[0-9a-f]{64})/u.exec(content[0]?.text ?? '')?.[1];
     assert.ok(recallId !== undefined);
-    const restored = await tool(host, 'necromancy').execute({ id: recallId }) as Record<string, unknown>;
+    const restored = await tool(host, 'better_compaction_necromancy').execute({ id: recallId }) as Record<string, unknown>;
     assert.equal(restored['text'], READ_BODY, 'the forgotten read bytes are restorable by recall id');
   } finally {
     await wired.dispose();
@@ -365,7 +365,7 @@ test('a forget two held units answer names the ambiguity and applies nothing', a
       text: 'alpha line\nbeta line\nCHANGED line\n' });
     session.append('turn/end', { turn: 1 });
     await wired.boundary(2);
-    const answer = await tool(host, 'forget').execute({ path: 'big.txt' });
+    const answer = await tool(host, 'better_compaction_forget').execute({ path: 'big.txt' });
     assert.equal((answer as Record<string, unknown>)['status'], 'refused');
     assert.equal((answer as Record<string, unknown>)['reason'], 'ambiguous');
     assert.match(String((answer as Record<string, unknown>)['detail']),
@@ -386,7 +386,7 @@ test('a forget backed only by grep output is refused: search hits are not file c
     searchStep(session, { turn: 1, step: 1, callId: 's1' });
     session.append('turn/end', { turn: 1 });
     await wired.boundary(1);
-    const answer = await tool(host, 'forget').execute({ path: 'big.txt' }) as Record<string, unknown>;
+    const answer = await tool(host, 'better_compaction_forget').execute({ path: 'big.txt' }) as Record<string, unknown>;
     assert.equal(answer['status'], 'refused', 'grep output is not a copy of the file');
     assert.equal(answer['reason'], 'absent', "the lookup's own reason is carried");
     await wired.boundary(2);
@@ -403,12 +403,12 @@ test('registration stays all-or-nothing: a refused second tool leaves neither re
   const undone: string[] = [];
   assert.throws(() => registerDshTools({ register: tool => {
     registered.push(tool.spec.name);
-    if (tool.spec.name === 'necromancy') throw new Error('the host refused recall');
+    if (tool.spec.name === 'better_compaction_necromancy') throw new Error('the host refused recall');
     return () => { undone.push(tool.spec.name); };
   } }, createDshTools({ recall: async () => { throw new Error('unused'); },
     forget: async () => { throw new Error('unused'); } })), /refused recall/u);
-  assert.deepEqual(registered, ['forget', 'necromancy']);
-  assert.deepEqual(undone, ['forget'], 'the tool that did register was undone');
+  assert.deepEqual(registered, ['better_compaction_forget', 'better_compaction_necromancy']);
+  assert.deepEqual(undone, ['better_compaction_forget'], 'the tool that did register was undone');
 });
 
 runSuite("test/forget-tool.test.ts");

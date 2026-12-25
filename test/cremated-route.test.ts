@@ -83,7 +83,7 @@ test('the route reports the net bytes for the named session', async () => {
     preparedCounts('a', 512, 0), prepared('b', 24), applied('a'),
   ]));
   assert.equal(route.kind, 'prefix');
-  const response = await route.resource(new Request('http://127.0.0.1:3080/cremator/cremated?session=session-1'));
+  const response = await route.resource(new Request('http://127.0.0.1:3080/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 512,
@@ -99,8 +99,8 @@ test('the route reports the net bytes for the named session', async () => {
 test('an unknown session, a missing session id and a failing ledger answer null', async () => {
   const unknown = install(mountWith([])).route;
   for (const url of [
-    'http://x/cremator/cremated?session=other',
-    'http://x/cremator/cremated',
+    'http://x/better-compaction/cremated?session=other',
+    'http://x/better-compaction/cremated',
   ]) {
     const response = await unknown.resource(new Request(url));
     assert.deepEqual(await response.json(), {
@@ -108,7 +108,7 @@ test('an unknown session, a missing session id and a failing ledger answer null'
     });
   }
   const failing = install(mountWith([], true)).route;
-  const response = await failing.resource(new Request('http://x/cremator/cremated?session=session-1'));
+  const response = await failing.resource(new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: null, netBytes: null, partial: false, display: '-',
@@ -119,7 +119,7 @@ test('the handoff warning follows the requested session even if the bytes ledger
   const warnings = new Map<string, HandoffStall>();
   const { route } = install(mountWith([], true), sessionId => warnings.get(sessionId));
   const read = async (id: string) => {
-    const response = await route.resource(new Request(`http://x/cremator/cremated?session=${id}`));
+    const response = await route.resource(new Request(`http://x/better-compaction/cremated?session=${id}`));
     assert.equal(response.status, 200);
     return await response.json();
   };
@@ -137,7 +137,7 @@ test('the handoff warning follows the requested session even if the bytes ledger
 test('a known session with no removals reports a known zero, not an unknown', async () => {
   const { route } = install(mountWith([]));
   const response = await route.resource(
-    new Request('http://x/cremator/cremated?session=session-1'));
+    new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 0,
@@ -170,10 +170,10 @@ test('a throwing register for the counter route is named once; no web server sta
   assert.equal(journaled.length, 0, 'a host with no web server journals nothing');
 
   assert.equal(registerCrematedRoute({
-    register() { throw new Error('duplicate route prefix /cremator/cremated'); },
+    register() { throw new Error('duplicate route prefix /better-compaction/cremated'); },
   }, mount, reporter), null);
   assert.equal(warnings.length, 1, 'one warn line for the thrown registration');
-  assert.match(warnings[0] ?? '', /endpoint registration failed for \/cremator\/cremated/u);
+  assert.match(warnings[0] ?? '', /endpoint registration failed for \/better-compaction\/cremated/u);
   assert.match(warnings[0] ?? '', /duplicate route/u);
   assert.equal(journaled.length, 1, 'one journal line for the thrown registration');
   assert.equal(journaled[0]?.['route'], CREMATED_ROUTE_PATH);
@@ -198,7 +198,7 @@ test('the counter payload carries the net term beside every raw term', async () 
       preparedCounts('a', 512, 64), preparedCounts('b', 24, 8), applied('a'), applied('b'),
     ], root));
     const response = await route.resource(
-      new Request('http://x/cremator/cremated?session=session-1'));
+      new Request('http://x/better-compaction/cremated?session=session-1'));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), {
@@ -219,7 +219,7 @@ test('the counter payload carries the net term beside every raw term', async () 
     doc.cremated.sessionId = 'session-other';
     writeFileSync(roundPath, JSON.stringify(doc));
     const foreign = await route.resource(
-      new Request('http://x/cremator/cremated?session=session-1'));
+      new Request('http://x/better-compaction/cremated?session=session-1'));
     assert.equal(foreign.status, 200);
     assert.deepEqual(await foreign.json(), {
       removedBytes: 536,
@@ -243,7 +243,7 @@ test('a route with no round doc answers known zero sums and no-store', async () 
       preparedCounts('a', 40, 4), applied('a'),
     ], root));
     const response = await route.resource(
-      new Request('http://x/cremator/cremated?session=session-1'));
+      new Request('http://x/better-compaction/cremated?session=session-1'));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), {
@@ -265,7 +265,7 @@ test('a missing generated figure makes the net partial, never gross', async () =
     prepared('a', 512), preparedCounts('b', 24, 8), applied('a'), applied('b'),
   ]));
   const response = await route.resource(
-    new Request('http://x/cremator/cremated?session=session-1'));
+    new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 536,
@@ -289,7 +289,7 @@ test('a malformed or unreadable T2/T3 carrier is partial, never zero', async () 
     ], root));
     const expectPartial = async (): Promise<void> => {
       const response = await route.resource(
-        new Request('http://x/cremator/cremated?session=session-1'));
+        new Request('http://x/better-compaction/cremated?session=session-1'));
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), {
         removedBytes: 536,
@@ -345,7 +345,7 @@ test('a stored rebuild row with a legacy generated 0 shows partial, not gross', 
     rebuildPrepared('legacy', 900, 0), applied('legacy'),
   ]));
   const response = await route.resource(
-    new Request('http://x/cremator/cremated?session=session-1'));
+    new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 900,
@@ -364,7 +364,7 @@ test('a stored rebuild row with exact receipt bytes still nets precisely', async
     preparedCounts('plain', 300, 0), applied('plain'),
   ]));
   const response = await route.resource(
-    new Request('http://x/cremator/cremated?session=session-1'));
+    new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 836,
@@ -382,7 +382,7 @@ test('a known negative net is a signed result, not unknown', async () => {
     rebuildPrepared('deficit', 77, 270), applied('deficit'),
   ]));
   const response = await route.resource(
-    new Request('http://x/cremator/cremated?session=session-1'));
+    new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 77,
@@ -401,7 +401,7 @@ test('a mixed session with one legacy rebuild stays partial and null', async () 
     applied('legacy'), applied('plain'),
   ]));
   const response = await route.resource(
-    new Request('http://x/cremator/cremated?session=session-1'));
+    new Request('http://x/better-compaction/cremated?session=session-1'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     removedBytes: 1200,
@@ -444,7 +444,7 @@ test('a cold session counter reads its stored ledger after eviction', async () =
     const { route } = install(cold);
     assert.equal(cold.sessions.size, 0, 'the session has no live mount entry');
     const response = await route.resource(
-      new Request('http://x/cremator/cremated?session=session-1'));
+      new Request('http://x/better-compaction/cremated?session=session-1'));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
       removedBytes: 512,
@@ -456,7 +456,7 @@ test('a cold session counter reads its stored ledger after eviction', async () =
       t3: { ...ZERO_TIERS, netBytes: 0 },
     });
     const unknown = await route.resource(
-      new Request('http://x/cremator/cremated?session=session-other'));
+      new Request('http://x/better-compaction/cremated?session=session-other'));
     assert.deepEqual(await unknown.json(), {
       removedBytes: null, netBytes: null, partial: false, display: '-',
     });

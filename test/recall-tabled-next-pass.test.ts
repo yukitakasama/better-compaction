@@ -279,7 +279,7 @@ function tool(mount: FakeMount, name: string): RegisteredTool {
 }
 
 async function recallAnswer(mount: FakeMount, recallId: string): Promise<string> {
-  const answer = await tool(mount, 'necromancy').execute({ id: recallId }) as
+  const answer = await tool(mount, 'better_compaction_necromancy').execute({ id: recallId }) as
     { readonly text: string | null };
   assert.equal(typeof answer.text, 'string', 'the recall answer is one UTF-8 part');
   return answer.text ?? '';
@@ -326,7 +326,7 @@ test('a forgotten result is recalled and is a row of the very next table',
 
       const recalled = await recallAnswer(mount, recallId);
       assert.equal(recalled, BODY, 'recall returns the stored bytes exactly');
-      landStep(session, { turn: 2, step: 1, callId: 'r2', toolName: 'necromancy',
+      landStep(session, { turn: 2, step: 1, callId: 'r2', toolName: 'better_compaction_necromancy',
         input: { id: recallId }, body: recalled });
       session.append('turn/end', { turn: 2 });
 
@@ -339,7 +339,7 @@ test('a forgotten result is recalled and is a row of the very next table',
       const row = secondRows[0];
       assert.ok(row !== undefined);
       assert.equal(row.index, 1, 'and it is row 1, the only unit in memory');
-      assert.equal(row.label, 'necromancy', 'the row is the recall tool\'s own result');
+      assert.equal(row.label, 'better_compaction_necromancy', 'the row is the recall tool\'s own result');
       assert.equal(row.path, null, 'the recall call named no path, so the row claims none');
       assert.equal(row.lineCount, BODY_LINES.length,
         `the row is the recalled ${String(BODY_LINES.length)}-line body`);
@@ -398,7 +398,7 @@ test('the 512-byte bar: a recalled answer under it is not a row', async () => {
     assert.equal(recalled, SHORT_BODY, 'the short copy comes back byte-exact');
     assert.ok(new TextEncoder().encode(recalled).byteLength < BAR_BYTES,
       'the recalled answer is under the 512-byte bar');
-    landStep(session, { turn: 2, step: 1, callId: 'r2', toolName: 'necromancy',
+    landStep(session, { turn: 2, step: 1, callId: 'r2', toolName: 'better_compaction_necromancy',
       input: { id: recallId }, body: recalled });
     session.append('turn/end', { turn: 2 });
     await first.close();
@@ -415,7 +415,7 @@ test('the 512-byte bar: a recalled answer under it is not a row', async () => {
       const ask = lastMessageText(secondLlm.calls[0]);
       assert.deepEqual(rowsOf(ask).map(entry => [entry.label, entry.path]),
         [['read', 'big.txt']], 'only the 2 KB result is a row');
-      assert.equal(ask.includes('necromancy'), false,
+      assert.equal(ask.includes('better_compaction_necromancy'), false,
         'the recalled answer under the bar is not tabled');
       const plans = ofKind(secondJournal, 'prune-plan');
       assert.deepEqual([plans[0]?.['units'], plans[0]?.['askRows']], [1, 1],

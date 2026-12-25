@@ -56,7 +56,7 @@ function makeHost(options: HostOptions = {}): PolicyRouteHost {
 }
 
 async function effectiveOf(host: PolicyRouteHost): Promise<Record<string, unknown>> {
-  const response = await handlePolicyRequest(host, request('/cremator/policy?defaults=1'));
+  const response = await handlePolicyRequest(host, request('/better-compaction/policy?defaults=1'));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   const payload = await response.json() as Record<string, unknown>;
@@ -83,7 +83,7 @@ test('the defaults read answers what a session with no saved settings starts fro
   assert.equal(configured['t2PostPassRatio'], 0.55);
   assert.equal(configured['tierLineRatio'], 0.65);
 
-  const noSession = await handlePolicyRequest(makeHost(), request('/cremator/policy'));
+  const noSession = await handlePolicyRequest(makeHost(), request('/better-compaction/policy'));
   assert.equal(noSession.status, 400);
   assert.equal((await noSession.json() as Record<string, unknown>)['error'], 'session is required');
 });
@@ -99,7 +99,7 @@ test('the defaults read carries the per-model record and the host model list',
       modelKeys: () => { asks += 1; return []; },
       readModelKeys: () => ['p/m', 'q/n'],
     });
-    const response = await handlePolicyRequest(host, request('/cremator/policy?defaults=1'));
+    const response = await handlePolicyRequest(host, request('/better-compaction/policy?defaults=1'));
     assert.equal(response.status, 200);
     const payload = await response.json() as Record<string, unknown>;
     const record = payload['modelSettings'] as Record<string, unknown>;
@@ -123,7 +123,7 @@ test('a modelSettings save is written through the host and answers the record it
         stored = settings as Record<string, unknown>;
       },
     });
-    const response = await handlePolicyRequest(host, writeRequest('/cremator/policy?session=s1', {
+    const response = await handlePolicyRequest(host, writeRequest('/better-compaction/policy?session=s1', {
       modelSettings: {
         differentiateModels: true, subagentsInheritParent: true,
         models: { 'p/m': { enabled: false, t1Percent: 30 } },
@@ -151,7 +151,7 @@ test('a count above the session window is stored and named, a wrong field is ref
         stored = settings as Record<string, unknown>;
       },
     });
-    const above = await handlePolicyRequest(host, writeRequest('/cremator/policy?session=s1', {
+    const above = await handlePolicyRequest(host, writeRequest('/better-compaction/policy?session=s1', {
       modelSettings: { differentiateModels: true, models: { 'p/m': { t1Tokens: 2000 } } },
     }));
     assert.equal(above.status, 200);
@@ -160,7 +160,7 @@ test('a count above the session window is stored and named, a wrong field is ref
       'a refused size is not in force, so nothing of the entry supplies a value');
     assert.equal(answer['settingsStatus'], 'In force: the all-sessions defaults, the model '
       + "entry's T1 size refused: above the window");
-    const wrong = await handlePolicyRequest(host, writeRequest('/cremator/policy?session=s1', {
+    const wrong = await handlePolicyRequest(host, writeRequest('/better-compaction/policy?session=s1', {
       modelSettings: { differentiateModels: 'yes' },
     }));
     assert.equal(wrong.status, 400);

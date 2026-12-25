@@ -15,7 +15,7 @@ import { RacoonsStorageError, openLedger, resolveSessionStorage,
   withSessionLedgerLock } from './storage.js';
 import { t1TargetOf } from './host-point.js';
 
-export const POLICY_ROUTE_PATH = '/cremator/policy';
+export const POLICY_ROUTE_PATH = '/better-compaction/policy';
 
 export function windowSourceOf(configuredWindow: number | null,
   inForceWindow: number | null): 'config' | 'host-model-info' | null {

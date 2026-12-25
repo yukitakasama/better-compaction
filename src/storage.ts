@@ -58,7 +58,7 @@ export class RacoonsStorageRetryError extends RacoonsStorageError {
 
 export const SESSION_PLACEHOLDER = '<sessionId>';
 
-export const CREMATOR_STORAGE_DIRECTORY = 'cremator-v2';
+export const CREMATOR_STORAGE_DIRECTORY = 'better-compaction-v2';
 
 function sessionsUnder(root: string): string {
   return join(root, 'sessions');

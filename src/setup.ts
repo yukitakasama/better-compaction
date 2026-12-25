@@ -8,14 +8,14 @@ import {
   CREMATOR_ROW_ID, CREMATOR_ROW_NAME, NATIVE_COMPACTION_IDS, buildPresetOverride,
 } from './setup-preset.js';
 
-export const SETUP_REFUSAL = 'cremator-dsh does not provide the compaction service yet, so '
+export const SETUP_REFUSAL = 'better-compaction does not provide the compaction service yet, so '
   + 'this command will not turn native compaction off.';
 
 export const SETUP_BLOCK_START = '# >>> cremator-setup: native compaction off '
   + '(generated; re-run after a dsh update)';
 export const SETUP_BLOCK_END = '# <<< cremator-setup';
 
-export const SETUP_PACKAGE_NAME = 'cremator-dsh';
+export const SETUP_PACKAGE_NAME = 'better-compaction';
 
 const WEB_BUNDLE = '@deepseek-ai/dsh-web-app';
 
@@ -23,15 +23,15 @@ const PROFILE_PATCH_FILE = 'cordis.patch.yml';
 
 export const BACKUP_SUFFIX = '.cremator.bak';
 
-export const SETUP_HELP = `cremator-dsh-setup — turn off dsh's native compaction and mount cremator-dsh in its place.
+export const SETUP_HELP = `better-compaction-setup — turn off dsh's native compaction and mount better-compaction in its place.
 
-Usage: cremator-dsh-setup [--write | --dry-run] [--profile <name> ...] [--dsh-home <dir>]
+Usage: better-compaction-setup [--write | --dry-run] [--profile <name> ...] [--dsh-home <dir>]
 
 Default is a dry run: it prints the planned changes and writes nothing.
 --write applies them. The command edits only each profile's cordis.patch.yml
 and, on a web profile, one generated override per agent preset that declares
 native compaction rows. It turns compaction-basic and tool-result-pruner off,
-keeps command-compact, and puts one cremator-dsh/compaction row in their place.
+keeps command-compact, and puts one better-compaction/compaction row in their place.
 Each file is backed up once as <file>.cremator.bak. Re-run after a dsh update.
 
 Exit codes: 0 done or nothing to do, 2 refused (this build does not provide
@@ -211,9 +211,9 @@ function baseDesired(installedAsBundle: boolean, patch: PatchRead): Desired {
     notes.push(`turn off ${id}`);
   }
   const mounted = patch.outsideLines
-    .some(line => /name:\s*['"]?cremator-dsh\/plugin['"]?/u.test(line));
+    .some(line => /name:\s*['"]?better-compaction\/plugin['"]?/u.test(line));
   const slotPresent = patch.outsideLines
-    .some(line => /name:\s*['"]?cremator-dsh\/compaction['"]?/u.test(line));
+    .some(line => /name:\s*['"]?better-compaction\/compaction['"]?/u.test(line));
   const inserts: string[] = [];
   if (!slotPresent) {
     inserts.push(`    - id: ${CREMATOR_ROW_ID}`, `      name: '${CREMATOR_ROW_NAME}'`);
@@ -222,8 +222,8 @@ function baseDesired(installedAsBundle: boolean, patch: PatchRead): Desired {
     notes.push(`a ${CREMATOR_ROW_NAME} row is already present`);
   }
   if (!installedAsBundle && !mounted) {
-    inserts.push('    - id: cremator', `      name: 'cremator-dsh/plugin'`,
-      '    - id: cremator-client', `      name: '${SETUP_PACKAGE_NAME}'`);
+    inserts.push('    - id: better-compaction', `      name: 'better-compaction/plugin'`,
+      '    - id: better-compaction-client', `      name: '${SETUP_PACKAGE_NAME}'`);
     notes.push('add the mount row and the client probe row');
   } else if (installedAsBundle) {
     notes.push(`${SETUP_PACKAGE_NAME} is a profile bundle; its own patch mounts the plugin row`);
@@ -246,10 +246,10 @@ function webDesired(patch: PatchRead, profileDir: string, installedAsBundle: boo
   }
   const body: string[] = [];
   const mounted = patch.outsideLines
-    .some(line => /name:\s*['"]?cremator-dsh\/plugin['"]?/u.test(line));
+    .some(line => /name:\s*['"]?better-compaction\/plugin['"]?/u.test(line));
   if (!installedAsBundle && !mounted) {
-    body.push('- insert:', '    - id: cremator', `      name: 'cremator-dsh/plugin'`,
-      '    - id: cremator-client', `      name: '${SETUP_PACKAGE_NAME}'`);
+    body.push('- insert:', '    - id: better-compaction', `      name: 'better-compaction/plugin'`,
+      '    - id: better-compaction-client', `      name: '${SETUP_PACKAGE_NAME}'`);
     notes.push('add the mount row and the client probe row');
   }
   for (const file of files) {

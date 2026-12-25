@@ -1340,7 +1340,7 @@ test('a command step still observes the latch, and one step runs one pass', asyn
   const env = await mounted({ id: 's-command-observe', window: 300,
     answer: '{"1":{"keepall":true}}' });
   try {
-    env.session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    env.session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'user-prune' }, { surfaceOp: 'append' });
     env.mount.observe(env.session, env.session.log.at(-1)!);
     await env.mount.runStep(env.session, { turn: 4, step: 1 });
@@ -2110,13 +2110,13 @@ test('a legacy local trigger survives migration and ignores provider usage rows'
   }
 });
 
-test('a typed /cremate survives an unload and runs on the next step', async () => {
+test('a typed /better-compaction survives an unload and runs on the next step', async () => {
   const root = mkdtempSync(join(tmpdir(), 'racoons-restart-cremate-'));
   const id = 's-restart-cremate';
   const first = await mounted({ id, root, window: 1_000_000,
     answer: '{"1":{"forgetall":true,"summary":"an old read"}}' });
   try {
-    first.session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    first.session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'user-cremate' }, { surfaceOp: 'append' });
     first.mount.observe(first.session, first.session.log.at(-1)!);
     assert.equal(first.records.records.filter(record =>
@@ -2134,7 +2134,7 @@ test('a typed /cremate survives an unload and runs on the next step', async () =
     answer: '{"1":{"forgetall":true,"summary":"an old read"}}',
     seed: (session) => {
       seedFixture(session);
-      storedSeq = session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+      storedSeq = session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
         source: { kind: 'user' }, role: 'user', id: 'user-cremate' }, { surfaceOp: 'append' }).seq;
     } });
   try {
@@ -2320,7 +2320,7 @@ test('an at-line tiered reading journals no arm and queues nothing', async () =>
   }
 });
 
-test('a manual /cremate pass at or below 45% queues nothing', async () => {
+test('a manual /better-compaction pass at or below 45% queues nothing', async () => {
   const forgetAll = `{${Array.from({ length: 12 }, (_, index) =>
     `"${String(index + 1)}":{"forgetall":true,"summary":"old"}`).join(',')}}`;
   const env = await manualEnv({ id: 's-manual-under', tiered: MANUAL_LEGACY_TIERED,
@@ -2447,7 +2447,7 @@ test('the host compaction point runs the hijack on the manual queue', async () =
   }
 });
 
-test('a manual /cremate pass is never replaced at a due host point', async () => {
+test('a manual /better-compaction pass is never replaced at a due host point', async () => {
   const env = await manualEnv({ id: 's-manual-not-hijacked',
     tiered: { ...MANUAL_LEGACY_TIERED, keepReasoningTurns: 2 },
     window: 20_000, bar: 10_000,
@@ -2468,7 +2468,7 @@ test('a manual /cremate pass is never replaced at a due host point', async () =>
   }
 });
 
-test('a typed /cremate keepall pass is not hijacked either', async () => {
+test('a typed /better-compaction keepall pass is not hijacked either', async () => {
   const env = await manualEnv({ id: 's-manual-not-hijacked-typed',
     tiered: { ...MANUAL_LEGACY_TIERED, keepReasoningTurns: 2 },
     window: 20_000, bar: 10_000,

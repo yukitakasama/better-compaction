@@ -2053,7 +2053,7 @@ test('the hijack runs a forced tier-1 pass first and folds on its post-pass read
     }
   });
 
-test('a `/cremate` marker step never runs the queued tier 2', async () => {
+test('a `/better-compaction` marker step never runs the queued tier 2', async () => {
   const root = mkdtempSync(join(tmpdir(), 'cremator-tiered-marker-'));
   const records: RacoonsJournalRecord[] = [];
   const kit = tierLlm('keepall');
@@ -3315,7 +3315,7 @@ async function readPolicyView(sessions: ReadonlyMap<string, RacoonsSessionEntry>
   config: { pruneThresholdTokens: 100_000, tieredCompaction: HISTORIC_TIERED },
     readPolicy: () => { throw new Error('this test has no policy storage'); },
     savePolicy: () => { throw new Error('this test never writes policy'); },
-  }, new Request(`http://127.0.0.1/cremator/policy?session=${encodeURIComponent(sessionId)}`));
+  }, new Request(`http://127.0.0.1/better-compaction/policy?session=${encodeURIComponent(sessionId)}`));
   assert.equal(response.status, 200);
   return await response.json() as Record<string, unknown>;
 }

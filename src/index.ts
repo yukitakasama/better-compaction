@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = 'cremator-dsh';
+export const PACKAGE_NAME = 'better-compaction';
 
 export { PROVIDES_COMPACTION_SERVICE } from './compaction-service.js';
 export {

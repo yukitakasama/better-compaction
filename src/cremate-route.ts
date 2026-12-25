@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { hasSameOriginProof } from './policy-route.js';
 
-export const CREMATE_ROUTE_PATH = '/cremator/cremate';
+export const CREMATE_ROUTE_PATH = '/better-compaction/cremate';
 
 export const CREMATE_ROUTE_NO_SESSION = 'No live session found for cremate.';
 
@@ -99,7 +99,7 @@ export async function handleCremateRequest(host: CremateRouteHost,
   let execution: unknown;
   try {
     execution = await host.execute(agent,
-      tier === 't2' ? '/cremate-t2' : '/cremate', new AbortController().signal);
+      tier === 't2' ? '/better-compaction-t2' : '/better-compaction', new AbortController().signal);
   } catch (error) {
     answer(response, 500, { ok: false, error: messageOf(error) });
     return;

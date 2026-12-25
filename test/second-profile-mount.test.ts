@@ -83,7 +83,7 @@ async function defaultsOf(server: StubWebServer): Promise<Record<string, unknown
     destroy() {},
     setHeader() {},
   } as unknown as ServerResponse;
-  const request = { method: 'GET', url: '/cremator/policy?defaults=1',
+  const request = { method: 'GET', url: '/better-compaction/policy?defaults=1',
     headers: { host: '127.0.0.1:3080' },
     async *[Symbol.asyncIterator]() {  } } as unknown as IncomingMessage;
   await handler(request, response);

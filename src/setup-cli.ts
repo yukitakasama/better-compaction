@@ -82,7 +82,7 @@ function main(argv: readonly string[]): number {
   try {
     result = runSetup(parsed.options);
   } catch (error) {
-    process.stderr.write(`cremator-dsh-setup failed: ${
+    process.stderr.write(`better-compaction-setup failed: ${
       error instanceof Error ? error.message : String(error)}\n`);
     return 1;
   }

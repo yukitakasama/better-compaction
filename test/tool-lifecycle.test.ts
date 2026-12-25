@@ -70,7 +70,7 @@ test('a mount with no tools service names the absent outcome', async () => {
   assert.equal(outcome.length, 1, 'the absent service is named once');
   assert.equal(outcome[0]?.['status'], 'absent');
   assert.equal(outcome[0]?.['registered'], 0, 'no tool is advertised');
-  assert.deepEqual(outcome[0]?.['offered'], ['forget', 'necromancy', 'history_search'],
+  assert.deepEqual(outcome[0]?.['offered'], ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
     'the offered inventory is still named');
   assert.equal(outcome[0]?.['reason'], 'no-tools-service');
   assert.equal(lines.filter((line) => line.kind === 'mounted').length, 1,
@@ -101,10 +101,10 @@ test('a successful registration is distinguishable from an absent service', asyn
   assert.equal(outcome.length, 1);
   assert.equal(outcome[0]?.['status'], 'registered');
   assert.equal(outcome[0]?.['registered'], 3);
-  assert.deepEqual(outcome[0]?.['offered'], ['forget', 'necromancy', 'history_search']);
+  assert.deepEqual(outcome[0]?.['offered'], ['better_compaction_forget', 'better_compaction_necromancy', 'history_search']);
   assert.equal(outcome[0]?.['withheld'], undefined, 'no tool is withheld');
   assert.equal(outcome[0]?.['reason'], undefined, 'an absent service is not claimed');
-  assert.deepEqual(registered, ['forget', 'necromancy', 'history_search'],
+  assert.deepEqual(registered, ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
     'the whole inventory reached the host registry');
   assert.equal(injected.some(deps => deps.includes('tools')), false,
     'an already available host registers immediately without a second subscription');
@@ -153,13 +153,13 @@ test('tools register when the optional service becomes available', async () => {
   } as unknown as DshMountContext;
   toolCallbacks[0]?.(scoped);
 
-  assert.deepEqual(registered, ['forget', 'necromancy', 'history_search'],
+  assert.deepEqual(registered, ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
     'both tools register when the service arrives');
   assert.deepEqual(lines.filter(line => line.kind === 'tool-registration').map(line => line['status']),
     ['pending', 'registered'], 'the journal records the completed registration');
 
   for (const dispose of disposers.reverse()) dispose();
-  assert.deepEqual(unregistered, ['history_search', 'necromancy', 'forget'],
+  assert.deepEqual(unregistered, ['history_search', 'better_compaction_necromancy', 'better_compaction_forget'],
     'Cordis removes the registrations in reverse order');
 });
 
@@ -189,10 +189,10 @@ test('a refusing tool host is a named, fail-open mount', async () => {
   const failed = lines.filter((line) => line.kind === 'tool-registration-error');
   assert.equal(failed.length, 1, 'exactly one named registration line');
   assert.equal(failed[0]?.['registered'], 0, 'the line states that no tool is advertised');
-  assert.deepEqual(failed[0]?.['offered'], ['forget', 'necromancy', 'history_search'],
+  assert.deepEqual(failed[0]?.['offered'], ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
     'the line names the inventory the mount tried to advertise');
   assert.equal(failed[0]?.['allOrNothing'], true);
-  assert.match(String(failed[0]?.['message']), /refused forget/u);
+  assert.match(String(failed[0]?.['message']), /refused better_compaction_forget/u);
   assert.deepEqual(registered, [], 'no tool stayed registered');
   assert.equal(warnings.length, 1, 'the host logger still sees the failure');
   assert.equal(lines.filter((line) => line.kind === 'mounted').length, 1,
@@ -323,9 +323,9 @@ test('a tool call after release refuses by name', async () => {
     session.append('session/end', {});
     await tick(50);
 
-    const forget = tools.get('forget');
+    const forget = tools.get('better_compaction_forget');
     assert.ok(forget !== undefined, 'the forget tool stayed registered');
-    assert.equal(tools.has('necromancy'), true,
+    assert.equal(tools.has('better_compaction_necromancy'), true,
       'the recall tool stays registered with no stored copy');
     await assert.rejects(forget.execute({ path: 'big.txt' }),
       (error: unknown) => (error as Error).name === 'CrematorToolSessionError',

@@ -289,7 +289,7 @@ test('a prune removal through the mount restores its exact bytes after a reopen'
     const plan = journal2.find((line) => line.kind === 'storage-plan');
     assert.equal(plan?.['databasePath'], target.databasePath,
       'the reopened session refines to the same ledger path');
-    const recallTool = second.tools.find((tool) => tool.name === 'necromancy');
+    const recallTool = second.tools.find((tool) => tool.name === 'better_compaction_necromancy');
     assert.ok(recallTool !== undefined, 'the reopened mount registered necromancy');
     const record = await recallTool.execute({ id: recallId }) as {
       recallId: string; text: string | null; byteLength: number;
@@ -483,7 +483,7 @@ test('removal applies after restart — ledger is record of record', async () =>
       assert.equal(applied(intentId), 1, 'the post-restart receipt is in the durable ledger');
     } finally { inspection.close(); }
 
-    const recallTool = second.tools.find((tool) => tool.name === 'necromancy');
+    const recallTool = second.tools.find((tool) => tool.name === 'better_compaction_necromancy');
     assert.ok(recallTool !== undefined, 'the reopened mount registered necromancy');
     assert.equal((await recallTool.execute({ id: firstRecallId }) as { text: string | null }).text,
       original, 'recall of the pre-restart id returns the exact bytes');

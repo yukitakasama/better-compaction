@@ -1,5 +1,5 @@
 {
-  "name": "cremator-dsh",
+  "name": "better-compaction",
   "version": "0.3.0",
   "private": false,
   "license": "Apache-2.0",
@@ -18,12 +18,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zman406986/Agent-Memory-CREMATOR.git",
+    "url": "git+https://github.com/yukitakasama/better-compaction.git",
     "directory": "."
   },
-  "homepage": "https://github.com/zman406986/Agent-Memory-CREMATOR#readme",
+  "homepage": "https://github.com/yukitakasama/better-compaction#readme",
   "bugs": {
-    "url": "https://github.com/zman406986/Agent-Memory-CREMATOR/issues"
+    "url": "https://github.com/yukitakasama/better-compaction/issues"
   },
   "author": {
     "name": "zman406986",
@@ -32,7 +32,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "cremator-dsh-setup": "./dist/setup-cli.js"
+    "better-compaction-setup": "./dist/setup-cli.js"
   },
   "exports": {
     ".": {

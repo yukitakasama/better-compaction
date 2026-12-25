@@ -3,7 +3,7 @@
 
   try {
     if (typeof console !== 'undefined' && console && typeof console.info === 'function') {
-      console.info('[cremator-dsh] module loaded');
+      console.info('[better-compaction] module loaded');
     }
   } catch (error) {  }
 
@@ -14,7 +14,7 @@
     try {
       var text = error && error.message ? error.message : String(error);
       if (typeof console !== 'undefined' && console && typeof console.warn === 'function') {
-        console.warn('[cremator-dsh] ' + (feature || 'composer counter') + ' unavailable: ' + text);
+        console.warn('[better-compaction] ' + (feature || 'composer counter') + ' unavailable: ' + text);
       }
     } catch (ignored) {  }
   }
@@ -48,7 +48,7 @@
   var SLIDER_MIN = 10;
   var SLIDER_MAX = 99;
 
-  var LOCALE_NS = 'cremator';
+  var LOCALE_NS = 'better-compaction';
   var PLACEHOLDER = 'XX';
   var TIER_LINES = {
     t1: 'T1 auto cremate every new > XX',
@@ -352,11 +352,11 @@
     try { ReactDOM = require('react-dom'); } catch (ignored) { ReactDOM = null; }
 
     var INTERVAL_MS = 2000;
-    var ROUTE = '/cremator/cremated?session=';
-    var POLICY_ROUTE = '/cremator/policy?session=';
-    var DEFAULTS_ROUTE = '/cremator/policy?defaults=1';
-    var DEFAULTS_WRITE_ROUTE = '/cremator/policy';
-    var CREMATE_ROUTE = '/cremator/cremate';
+    var ROUTE = '/better-compaction/cremated?session=';
+    var POLICY_ROUTE = '/better-compaction/policy?session=';
+    var DEFAULTS_ROUTE = '/better-compaction/policy?defaults=1';
+    var DEFAULTS_WRITE_ROUTE = '/better-compaction/policy';
+    var CREMATE_ROUTE = '/better-compaction/cremate';
   var SAVE_DEBOUNCE_MS = 150;
   var DEFAULTS_SETTLE_MS = 8000;
   var DEFAULTS_RESET_WAIT = 'Reset to default: waiting 150 ms, so a slider drag made'
@@ -1547,7 +1547,7 @@
                 headers: { 'content-type': 'application/json', accept: 'application/json' },
                 cache: 'no-store',
                 body: JSON.stringify({ sessionId: id,
-                  tier: line === '/cremate-t2' ? 't2' : 't1' })
+                  tier: line === '/better-compaction-t2' ? 't2' : 't1' })
               }).then(function (response) {
                 return response && typeof response.json === 'function'
                   ? response.json() : null;
@@ -1676,9 +1676,9 @@
         }
       }
 
-      function onCremateT1() { runManualItem('/cremate', t('T1 cremate now')); }
+      function onCremateT1() { runManualItem('/better-compaction', t('T1 cremate now')); }
 
-      function onCremateT2() { runManualItem('/cremate-t2', t('T2 cremate now')); }
+      function onCremateT2() { runManualItem('/better-compaction-t2', t('T2 cremate now')); }
 
       function onSaveAsDefault() {
         try {
@@ -2198,7 +2198,7 @@
               type: 'button',
               onClick: onCremateT1,
               disabled: !!(manualWork && manualWork.busy),
-              title: 'Run one table pass now, the same pass /cremate runs',
+              title: 'Run one table pass now, the same pass /better-compaction runs',
               style: {
                 padding: '2px 8px',
                 borderRadius: '6px',
@@ -2952,7 +2952,7 @@
         target: target,
         match: function (event) {
           if (!isCrematorCopy(event)) return null;
-          return { id: 'cremator-copy', role: 'start', exclusive: true };
+          return { id: 'better-compaction-copy', role: 'start', exclusive: true };
         },
         start: function () { return null; },
         update: function (context) { return context.state; },
@@ -3075,10 +3075,10 @@
       if (!conversation || !conversation.events
         || typeof conversation.events.register !== 'function') return;
       try {
-        conversation.events.register(crematorCopyDefinition('cremator-copy', 'chat'));
-        conversation.events.register(crematorCopyDefinition('cremator-copy-trajectory', 'trajectory'));
+        conversation.events.register(crematorCopyDefinition('better-compaction-copy', 'chat'));
+        conversation.events.register(crematorCopyDefinition('better-compaction-copy-trajectory', 'trajectory'));
         if (ctx.sessions && ctx.sessions.list && typeof ctx.effect === 'function') {
-          ctx.effect(function () { return followOpenChats(ctx); }, 'cremator: show original messages');
+          ctx.effect(function () { return followOpenChats(ctx); }, 'better-compaction: show original messages');
         }
       } catch (error) {
         warnOnce(error, 'chat history');
@@ -3093,7 +3093,7 @@
         var hasSlots = !!(ctx && ctx.slots);
         try {
           if (typeof console !== 'undefined' && console && typeof console.info === 'function') {
-            console.info('[cremator-dsh] apply hasSlots=' + hasSlots);
+            console.info('[better-compaction] apply hasSlots=' + hasSlots);
           }
         } catch (error) {  }
         if (!ctx || !ctx.slots || typeof ctx.slots.inject !== 'function'
@@ -3102,7 +3102,7 @@
           try {
             return ctx.slots.register({
               name: 'conversation.composer.dock',
-              id: 'cremator-bytes',
+              id: 'better-compaction-bytes',
               order: 2,
               locale: LOCALE_NS,
             }, CrematedCounter);
@@ -3115,7 +3115,7 @@
           try {
             return ctx.slots.register({
               name: 'plugins.row.config',
-              key: 'cremator-dsh#cremator',
+              key: 'better-compaction#better-compaction',
               locale: LOCALE_NS,
             }, SessionDefaultsPage);
           } catch (error) {
@@ -3125,7 +3125,7 @@
         });
         try {
           if (typeof console !== 'undefined' && console && typeof console.info === 'function') {
-            console.info('[cremator-dsh] registered');
+            console.info('[better-compaction] registered');
           }
         } catch (error) {  }
       } catch (error) {
@@ -3139,7 +3139,7 @@
   try {
     if (typeof window !== 'undefined' && window && window.__ModuleLoader__
       && typeof window.__ModuleLoader__.load === 'function') {
-      window.__ModuleLoader__.load({ id: 'cremator-dsh', factory: factory });
+      window.__ModuleLoader__.load({ id: 'better-compaction', factory: factory });
     }
   } catch (error) {
     warnOnce(error);

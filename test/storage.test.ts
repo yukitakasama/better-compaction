@@ -109,19 +109,19 @@ const ROWS: readonly Row[] = [
   } },
   { name: 'default-root-is-dsh-home-storages', run(at) {
     const home = join(tmpdir(), 'home');
-    assert.equal(defaultStorageRoot({}, home), join(home, '.dsh', 'storages', 'cremator-v2'),
+    assert.equal(defaultStorageRoot({}, home), join(home, '.dsh', 'storages', 'better-compaction-v2'),
       at('DSH_HOME defaults to ~/.dsh'));
     const absoluteDshHome = join(tmpdir(), 'dsh-home');
     assert.equal(defaultStorageRoot({ DSH_HOME: absoluteDshHome }, home),
-      join(absoluteDshHome, 'storages', 'cremator-v2'), at('an absolute DSH_HOME is used as-is'));
+      join(absoluteDshHome, 'storages', 'better-compaction-v2'), at('an absolute DSH_HOME is used as-is'));
     assert.equal(defaultStorageRoot({ DSH_HOME: '.dsh-alt' }, home),
-      join(home, '.dsh-alt', 'storages', 'cremator-v2'),
+      join(home, '.dsh-alt', 'storages', 'better-compaction-v2'),
       at('a relative DSH_HOME is read under the home directory'));
     const driveDshHome = win32.join('C:', 'dsh-home');
     assert.equal(defaultStorageRoot({ DSH_HOME: driveDshHome }, home),
       process.platform === 'win32'
-        ? join(driveDshHome, 'storages', 'cremator-v2')
-        : join(home, driveDshHome, 'storages', 'cremator-v2'),
+        ? join(driveDshHome, 'storages', 'better-compaction-v2')
+        : join(home, driveDshHome, 'storages', 'better-compaction-v2'),
       at('a drive-letter DSH_HOME is read by this platform\'s own rule'));
     assert.equal(resolvePluginConfig({}).crematorStorageRoot, defaultStorageRoot(),
       at('the configured plugin root is the default root'));

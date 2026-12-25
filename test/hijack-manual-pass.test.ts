@@ -18,7 +18,7 @@ const MODEL = 'sim-model';
 const OVERSIZED = 'x'.repeat(12_000);
 const registered: Row[] = [];
 
-async function press(host: Host, name: 'cremate' | 'cremate-t2', turn: number, stepNumber: number): Promise<Row> {
+async function press(host: Host, name: 'better-compaction' | 'better-compaction-t2', turn: number, stepNumber: number): Promise<Row> {
   const command = registered.find((entry) => entry['name'] === name);
   assert.ok(command, `the product registered /${name}`);
   const live = host.live;
@@ -250,7 +250,7 @@ test('a manual tier-1 press over the line, then a host compaction, then a tier 1
   await withHost(t, async (host, journal) => {
     await boundary(host, 1, 2, billed(397_600));
     host.live.append('step/start', { turn: 1, step: 3 });
-    const card = await press(host, 'cremate', 1, 3);
+    const card = await press(host, 'better-compaction', 1, 3);
     assert.ok(card['kind'] !== 'error' || !/busy/i.test(String(card['text'])),
       `the press was taken: ${JSON.stringify(card).slice(0, 200)}`);
     const pressBoundary = journal.findIndex((row) => row['kind'] === 'prune-requested');
@@ -282,7 +282,7 @@ test('a manual tier-1 press over the line, then the host point at the next bound
   await withHost(t, async (host, journal) => {
     await boundary(host, 1, 2, billed(397_600));
     host.live.append('step/start', { turn: 1, step: 3 });
-    await press(host, 'cremate', 1, 3);
+    await press(host, 'better-compaction', 1, 3);
     step(host.live, 1, 3, billed(400_100), 'small');
     host.live.append('step/start', { turn: 2, step: 1 });
     const reading = host.meter();

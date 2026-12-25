@@ -73,16 +73,19 @@ Requires Node `>=22.16.0 <23.0.0 || >=24.0.0`.
 On dsh, install the bundle. One command, and the mount (the adapter the harness instantiates) comes with it:
 
 ```sh
-dsh plugin --profile web add cremator-dsh
+dsh plugin --profile web add better-compaction
 ```
 
-The Plugins page then lists CREMATOR and the slash menu shows `/cremate`; a typed `/cremate` message
-triggers the same pass.
+The Plugins page then lists `better-compaction` and the slash menu shows `/better-compaction`
+(and `/better-compaction-t2` for an early fold); a typed `/better-compaction` message triggers the
+same pass. This fork lives at https://github.com/yukitakasama/better-compaction and uses its own
+plugin, row and storage names, so it can be installed next to the upstream CREMATOR bundle in one
+profile; run one of them per session while testing.
 
 For OpenCode, or to use either adapter as a library without the dsh mount:
 
 ```sh
-npm install cremator-dsh
+npm install better-compaction
 npm install cremator-opencode
 ```
 
@@ -96,10 +99,10 @@ For OpenCode, its config keys and storage layout are in
 | Package | What it carries |
 | --- | --- |
 | [`@cremator/core`](packages/core/README.md) | Meter, episodes, rules, cremation families, guard, ledger, revert planner, engine; the core never imports harness code. |
-| `cremator-dsh` | dsh adapter: seam mapping, the mount entry, the `forget`, `necromancy` (restores forgotten bytes by recall id) and `history_search` (searches removed content) tools. |
+| `better-compaction` | dsh adapter: seam mapping, the mount entry, the `better_compaction_forget`, `better_compaction_necromancy` (restores forgotten bytes by recall id) and `history_search` (searches removed content) tools. |
 | [`cremator-opencode`](packages/adapters/opencode/README.md) | OpenCode adapter: a thin seam mapping over OpenCode 2.4.0's context hooks and menu parts. |
 
-Install with `npm install cremator-dsh` or `npm install cremator-opencode`;
+Install with `npm install better-compaction` or `npm install cremator-opencode`;
 `@cremator/core` installs as a dependency.
 
 ## Limitations

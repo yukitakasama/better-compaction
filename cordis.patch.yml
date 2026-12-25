@@ -1,8 +1,8 @@
-# Bundle patch for cremator-dsh. Selected through `dsh.bundle.patch`.
+# Bundle patch for better-compaction. Selected through `dsh.bundle.patch`.
 #
 # It contributes two rows: the plugin itself and a bare-name probe row that
 # exists only so dsh scans the package for its client manifest. Install with
-# `dsh plugin --profile web add cremator-dsh`: dsh selects this bundle on
+# `dsh plugin --profile web add better-compaction`: dsh selects this bundle on
 # install. Do not also insert the row by hand. Two rows with one id make the
 # settings form unaddressable.
 #
@@ -12,8 +12,8 @@
 # default product shape; set `tieredCompaction: false` to opt back into
 # single-tier mode.
 - insert:
-    - id: cremator
-      name: 'cremator-dsh/plugin'
+    - id: better-compaction
+      name: 'better-compaction/plugin'
       config:
         barBytes: 512
         enforcement: apply
@@ -25,5 +25,5 @@
         pruneThresholdTokens: 100000
         nativeCompactionBackstop: true
     # Bare name: dsh's client-module scanner skips subpath rows.
-    - id: cremator-client
-      name: 'cremator-dsh'
+    - id: better-compaction-client
+      name: 'better-compaction'

@@ -272,7 +272,7 @@ test('the built client entry registers one dock counter through the module loade
   try {
     await import('../dist/client.js?loader=1');
     assert.equal(loaded.length, 1, 'the artifact registers exactly one module');
-    assert.equal(loaded[0].id, 'cremator-dsh');
+    assert.equal(loaded[0].id, 'better-compaction');
 
     const React = {
       createElement: () => ({}),
@@ -299,11 +299,11 @@ test('the built client entry registers one dock counter through the module loade
     const docks = registered.filter(row => row.options.name === 'conversation.composer.dock');
     assert.equal(docks.length, 1);
     assert.equal(docks[0].options.order, 2);
-    assert.equal(docks[0].options.locale, 'cremator');
+    assert.equal(docks[0].options.locale, 'better-compaction');
     assert.equal(docks[0].component.name, 'CrematedCounter');
     const pages = registered.filter(row => row.options.name === 'plugins.row.config');
     assert.equal(pages.length, 1);
-    assert.equal(pages[0].options.locale, 'cremator');
+    assert.equal(pages[0].options.locale, 'better-compaction');
   } finally {
     delete globalThis.window;
   }
@@ -323,7 +323,7 @@ test('a press reaches the host through the road it holds now', async () => {
   let cremateRoute = () => Promise.resolve(okJson({ ok: true }));
   globalThis.fetch = (url, init) => {
     const target = String(url);
-    if (target === '/cremator/cremate') {
+    if (target === '/better-compaction/cremate') {
       routeCalls.push({ url: target, init });
       return cremateRoute(target, init);
     }
@@ -362,12 +362,12 @@ test('a press reaches the host through the road it holds now', async () => {
     });
     assert.equal(await press(live, 'T1 cremate now'),
       'T1 cremate now: started. Its answer is a turn of its own.');
-    assert.deepEqual(sentByNamespace, [['session-1', '/cremate']],
+    assert.deepEqual(sentByNamespace, [['session-1', '/better-compaction']],
       'the press reaches the host as the same command a person can type');
 
     assert.equal(await press(live, 'T2 cremate now'),
       'T2 cremate now: started. Its answer is a turn of its own.');
-    assert.deepEqual(sentByNamespace[1], ['session-1', '/cremate-t2']);
+    assert.deepEqual(sentByNamespace[1], ['session-1', '/better-compaction-t2']);
 
     const sent = [];
     const seamed = await render('?manual-session-road=1', {
@@ -384,7 +384,7 @@ test('a press reaches the host through the road it holds now', async () => {
     });
     assert.equal(await press(seamed, 'T1 cremate now'),
       'T1 cremate now: started. Its answer is a turn of its own.');
-    assert.deepEqual(sent, ['/cremate'],
+    assert.deepEqual(sent, ['/better-compaction'],
       'the press runs the command through the session seam, not the dead namespace');
 
     const linkless = await render('?manual-no-link=1', {
@@ -441,7 +441,7 @@ test('a press reaches the host through the road it holds now', async () => {
     });
     assert.equal(await press(staleSeam, 'T2 cremate now'),
       'T2 cremate now: started. Its answer is a turn of its own.');
-    assert.deepEqual(retried, ['/cremate-t2'],
+    assert.deepEqual(retried, ['/better-compaction-t2'],
       'the dead seam sent nothing; the namespace road carried the press');
 
     const deadBoth = await render('?manual-dead-both=1', {
@@ -487,9 +487,9 @@ test('a press reaches the host through the road it holds now', async () => {
       'T2 cremate now: started. Its answer is a turn of its own.');
     assert.equal(await press(busied, 'T1 cremate now'),
       'T1 cremate now: started. Its answer is a turn of its own.');
-    assert.deepEqual(busySeams.seam, ['/cremate-t2', '/cremate'],
+    assert.deepEqual(busySeams.seam, ['/better-compaction-t2', '/better-compaction'],
       'the session seam was tried before the route');
-    assert.deepEqual(busySeams.namespace, ['/cremate-t2', '/cremate'],
+    assert.deepEqual(busySeams.namespace, ['/better-compaction-t2', '/better-compaction'],
       'the namespace was tried before the route');
     assert.deepEqual(routeCalls.map(call => JSON.parse(call.init.body)), [
       { sessionId: 'session-1', tier: 't2' },
@@ -1563,7 +1563,7 @@ test('an earlier dsh point can trigger T1 before the growth target', async () =>
       ['host', 246464, 88000],
     ]) {
       globalThis.fetch = (url) => Promise.resolve(okJson(
-        String(url).startsWith('/cremator/cremated')
+        String(url).startsWith('/better-compaction/cremated')
           ? { netBytes: 0, display: '0 B' }
           : policyPayload({ t1BarTokens: 100000, trigger: {
             hostPointSource: source, hostPointTokens: point, reservedCompletionTokens: reserve,
@@ -1604,7 +1604,7 @@ test('the next-fire line names the route target and the stop-line cap', async ()
   try {
     for (const [index, answer] of answers.entries()) {
       globalThis.fetch = (url) => Promise.resolve(okJson(
-        String(url).startsWith('/cremator/cremated')
+        String(url).startsWith('/better-compaction/cremated')
           ? { netBytes: 0, display: '0 B' }
           : policyPayload({
             windowTokens: answer.window,
@@ -1661,7 +1661,7 @@ test('a null target shows no next-fire line', async () => {
   const savedFetch = globalThis.fetch;
   globalThis.window = { __ModuleLoader__: { load() {} } };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated')
+    String(url).startsWith('/better-compaction/cremated')
       ? { netBytes: 0, display: '0 B' }
       : policyPayload({
         windowTokens: 200000,
@@ -1697,7 +1697,7 @@ test('a host-compacted baseline shows the next fire with no rebuild mark', async
   const savedFetch = globalThis.fetch;
   globalThis.window = { __ModuleLoader__: { load() {} } };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated')
+    String(url).startsWith('/better-compaction/cremated')
       ? { netBytes: 0, display: '0 B' }
       : policyPayload({
         windowTokens: 400000,
@@ -2270,7 +2270,7 @@ test('a failed reload keeps the view a closed-popover save confirmed', async () 
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -2367,7 +2367,7 @@ test('a late reload answer does not clobber the newer confirmed save', async () 
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -2440,7 +2440,7 @@ test('a same-session close keeps a queued slider drag back', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -2529,7 +2529,7 @@ test('the drag back writes without the close (control)', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -3119,7 +3119,7 @@ test('a refused overtaken toggle does not skip a later toggle', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -3754,7 +3754,7 @@ test('a switch away and back writes the wiggle past a held write and a queued re
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -3868,7 +3868,7 @@ test('a switch away and back does not skip a wiggle past the held write', async 
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -3970,7 +3970,7 @@ test('a kept write answers into its session after another session drag', async (
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -4073,7 +4073,7 @@ test('a kept write answers over a server change made while away', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -4324,7 +4324,7 @@ test('a reopen load answer leaves a slider drag still inside the debounce', asyn
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -4418,7 +4418,7 @@ test('a reopen load adopts the view with no waiting drag (control)', async () =>
   globalThis.clearTimeout = globalThis.window.clearTimeout;
   globalThis.fetch = (url, init) => {
     if (init && init.method === 'PUT') return Promise.resolve(okJson(policyPayload()));
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -4491,7 +4491,7 @@ test('a skipped timer restores the settings block a reopen held back', async () 
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -4891,7 +4891,7 @@ test('shape A: a reopen load answer leaves a slider a queued corrective carries'
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5092,7 +5092,7 @@ test('a landed corrective rebuilds the draft the reopen cleared', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5204,7 +5204,7 @@ test('shape A: a landed reset supersedes the held pre-reset load', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5304,7 +5304,7 @@ test('shape B: a landed reset rebuilds the draft the reopen cleared', async () =
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5405,7 +5405,7 @@ test('a reopen load keeps the value a queued corrective carries', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5519,7 +5519,7 @@ test('shape A: a skipped T2 drag does not bar the T1 answer that settles T1', as
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5623,7 +5623,7 @@ test('shape B: skipped drags do not bar the reset truth', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5737,7 +5737,7 @@ test('a corrective success keeps a refused toggle\'s message until the toggle la
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5856,7 +5856,7 @@ test('an unreadable 2xx policy answer is named, not dropped', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -5944,7 +5944,7 @@ test('a non-JSON 2xx policy answer is not reported as an absent host', async () 
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6010,7 +6010,7 @@ test('a stale reopen load does not land the view before an unreadable 2xx', asyn
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6091,7 +6091,7 @@ test('a later refusal does not replace a still-unsaved field row', async () => {
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6172,7 +6172,7 @@ test('two plain refusals keep both unsaved fields named', async () => {
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6279,7 +6279,7 @@ test('a multi-field refused row clears once its other field is back at the serve
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6367,7 +6367,7 @@ test('a multi-field entry stays named while its other field is still unsaved', a
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6458,7 +6458,7 @@ test('a refused reset entry clears once no field it named is unsaved', async () 
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6541,7 +6541,7 @@ test('an unreadable 2xx advances the save count after a switch dropped the recor
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6628,7 +6628,7 @@ test('a plain refusal still does not advance the save count', async () => {
       puts.push({ body: JSON.parse(init.body), request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6701,7 +6701,7 @@ test('a success settles a named field the answered view adopts', async () => {
       puts.push({ body, request });
       return request.promise;
     }
-    if (String(url).startsWith('/cremator/policy?')) {
+    if (String(url).startsWith('/better-compaction/policy?')) {
       const request = deferred();
       loads.push(request);
       return request.promise;
@@ -6818,7 +6818,7 @@ test('case A: a T3 drag does not rescale the T1 slider', async () => {
         },
       })));
     }
-    if (url.startsWith('/cremator/cremated')) {
+    if (url.startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     return Promise.resolve(okJson(policyPayload({
@@ -6924,7 +6924,7 @@ test('case B: a T1 drag moves only T1 after the tier line moved', async () => {
         },
       })));
     }
-    if (url.startsWith('/cremator/cremated')) {
+    if (url.startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     return Promise.resolve(okJson(policyPayload({
@@ -6992,7 +6992,7 @@ test('case C: a window change moves the T1 token label and the T3 value', async 
       puts.push(JSON.parse(init.body));
       return Promise.resolve(okJson(policyPayload({ windowTokens: 200000 })));
     }
-    if (url.startsWith('/cremator/cremated')) {
+    if (url.startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     const next = deferred();
@@ -7076,7 +7076,7 @@ test('a stored 90% line stays the active 200k-line setting', async () => {
         trigger: { hostPointTokens: 134464, rearmAt: null },
       })));
     }
-    if (url.startsWith('/cremator/cremated')) {
+    if (url.startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     const next = deferred();
@@ -7182,7 +7182,7 @@ test('an effective line above the host point reads as the stored value', async (
       puts.push(JSON.parse(init.body));
       return Promise.resolve(okJson(payload));
     }
-    if (url.startsWith('/cremator/cremated')) {
+    if (url.startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     return Promise.resolve(okJson(payload));
@@ -7236,7 +7236,7 @@ test('a null t3Max and an unknown window keep the T3 domain at 99', async () => 
       puts.push(JSON.parse(init.body));
       return Promise.resolve(okJson(policyPayload({ windowTokens: null })));
     }
-    if (url.startsWith('/cremator/cremated')) {
+    if (url.startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     const next = deferred();
@@ -7315,7 +7315,7 @@ test('the dock shows the route net figure under the Freed label', async () => {
     t3: { shadowed: 24, replacement: 6, superseded: 8, removals: 2 },
   };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated') ? payload : policyPayload()));
+    String(url).startsWith('/better-compaction/cremated') ? payload : policyPayload()));
   try {
     const hooks = hookHarness();
     const component = await loadCounterPlugin('?known=1', hooks.React);
@@ -7357,7 +7357,7 @@ test('a known negative net is a signed result, not unknown', async () => {
     t1: { removedBytes: 77, generatedBytes: 270, netBytes: -193 },
   };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated') ? payload : policyPayload()));
+    String(url).startsWith('/better-compaction/cremated') ? payload : policyPayload()));
   try {
     const hooks = hookHarness();
     const component = await loadCounterPlugin('?deficit=1', hooks.React);
@@ -7403,7 +7403,7 @@ test('an unknown, partial or gross-only payload shows -', async () => {
   try {
     for (const variant of variants) {
       globalThis.fetch = (url) => Promise.resolve(okJson(
-        String(url).startsWith('/cremator/cremated') ? variant.payload : policyPayload()));
+        String(url).startsWith('/better-compaction/cremated') ? variant.payload : policyPayload()));
       const hooks = hookHarness();
       const component = await loadCounterPlugin(variant.query, hooks.React);
       hooks.seed(1, true);
@@ -7917,7 +7917,7 @@ function modelPayload(modelSettings, overrides = {}) {
 }
 
 function policyAnswer(payload) {
-  return (url) => Promise.resolve(okJson(String(url).startsWith('/cremator/cremated')
+  return (url) => Promise.resolve(okJson(String(url).startsWith('/better-compaction/cremated')
     ? { netBytes: 0, display: '0 B' } : payload));
 }
 
@@ -8044,7 +8044,7 @@ test('the config page writes the per-model record the popover wrote', { timeout:
     runLatestTimer(timers);
     await flush();
     assert.equal(puts.length, 1, 'one PUT for the switch');
-    assert.ok(puts[0].url.startsWith('/cremator/policy') && !puts[0].url.includes('session='),
+    assert.ok(puts[0].url.startsWith('/better-compaction/policy') && !puts[0].url.includes('session='),
       'the write names no session');
     assert.deepEqual(puts[0].body, { modelSettings: { differentiateModels: true, subagentsInheritParent: false, models: {} } },
       'the body is the whole record, as the popover built it');
@@ -8132,7 +8132,7 @@ test('the popover names the armed fold, its point, and the option', async () => 
   const savedFetch = globalThis.fetch;
   globalThis.window = { __ModuleLoader__: { load() {} } };
   const payloadFor = (trigger, effective) => (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated')
+    String(url).startsWith('/better-compaction/cremated')
       ? { netBytes: 0, display: '0 B' }
       : policyPayload({ windowTokens: 400000, trigger, effective })));
   const LABEL = 'stop auto trigger if nearing compaction';
@@ -8205,7 +8205,7 @@ test('a stood-down tier 1 shows the stand-down row and draws no next fire', { ti
   const savedFetch = globalThis.fetch;
   globalThis.window = { __ModuleLoader__: { load() {} } };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated')
+    String(url).startsWith('/better-compaction/cremated')
       ? { netBytes: 0, display: '0 B' }
       : policyPayload({
         windowTokens: 400000,
@@ -8247,7 +8247,7 @@ test('a stood-down tier 1 with the option off promises no fold', { timeout: 10_0
   const savedFetch = globalThis.fetch;
   globalThis.window = { __ModuleLoader__: { load() {} } };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated')
+    String(url).startsWith('/better-compaction/cremated')
       ? { netBytes: 0, display: '0 B' }
       : policyPayload({
         windowTokens: 500000,
@@ -8288,7 +8288,7 @@ test('the automatic-off row reads the field the mount writes', { timeout: 10_000
   const savedFetch = globalThis.fetch;
   globalThis.window = { __ModuleLoader__: { load() {} } };
   globalThis.fetch = (url) => Promise.resolve(okJson(
-    String(url).startsWith('/cremator/cremated')
+    String(url).startsWith('/better-compaction/cremated')
       ? { netBytes: 0, display: '0 B' }
       : policyPayload({
         windowTokens: 400000,
@@ -8366,7 +8366,7 @@ test('while the window is not known the rows show the default window, marked, an
       puts.push(body);
       return Promise.resolve(okJson(windowNotKnownPayload(body.t1TriggerRatio)));
     }
-    if (String(url).startsWith('/cremator/cremated')) {
+    if (String(url).startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     return Promise.resolve(okJson(windowNotKnownPayload()));
@@ -8405,7 +8405,7 @@ test('when the window is known the real counts replace the marked ones and no ma
   const loads = [];
   globalThis.window = { __ModuleLoader__: { load() {} } };
   globalThis.fetch = (url) => {
-    if (String(url).startsWith('/cremator/cremated')) {
+    if (String(url).startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     const next = deferred();
@@ -8477,7 +8477,7 @@ test('a tier 1 bar above the window shows the note and names both numbers', { ti
   try {
     for (const [index, answer] of answers.entries()) {
       globalThis.fetch = (url) => Promise.resolve(okJson(
-        String(url).startsWith('/cremator/cremated')
+        String(url).startsWith('/better-compaction/cremated')
           ? { netBytes: 0, display: '0 B' }
           : policyPayload({
             windowTokens: 300000,
@@ -8538,7 +8538,7 @@ test('a poll of a smaller window moves the slider, names the reset once, and kee
   let reads = 0;
   globalThis.fetch = (url) => {
     urls.push(String(url));
-    if (String(url).startsWith('/cremator/cremated')) {
+    if (String(url).startsWith('/better-compaction/cremated')) {
       return Promise.resolve(okJson({ netBytes: 0, display: '0 B' }));
     }
     reads += 1;

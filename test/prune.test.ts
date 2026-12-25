@@ -20,6 +20,9 @@ import { runRows } from './rows.js';
 
 const encoder = new TextEncoder();
 
+const DSH_ASK_SYSTEM_PROMPT = PRUNE_ASK_SYSTEM_PROMPT
+  .replaceAll('the necromancy tool', 'the better_compaction_necromancy tool');
+
 const OVERSIZED = `${'y'.repeat(63)}\n`.repeat(40);
 const DISTINCT = `${'distinct line\n'.repeat(6)}`;
 
@@ -353,7 +356,7 @@ const ASK_SCENARIOS: readonly AskScenario[] = [
       const askText = askTextOf(llm.calls[0]);
       assert.equal(askText.includes('Your previous answer could not be applied'), false,
         at('a clean answer never sees a correction turn'));
-      assert.ok(askText.includes(PRUNE_ASK_SYSTEM_PROMPT), at('the ask states the contract'));
+      assert.ok(askText.includes(DSH_ASK_SYSTEM_PROMPT), at('the ask states the contract'));
       assert.ok(askText.endsWith(PRUNE_ASK_FINAL_LINE), at('the final line closes the ask'));
       assert.equal(records.records.some(record => record['kind'] === 'prune-correction'), false,
         at('no correction is journaled'));
@@ -717,7 +720,7 @@ test('the pass sends one ask over main\'s wire, moves nothing, and journals the 
       assert.ok(ask !== undefined);
       assert.equal(ask.role, 'user', 'the ask is a NEW user turn');
       const askText = ask.content[0]?.text ?? '';
-      assert.ok(askText.includes(PRUNE_ASK_SYSTEM_PROMPT), 'the contract is in the ask');
+      assert.ok(askText.includes(DSH_ASK_SYSTEM_PROMPT), 'the contract is in the ask');
       assert.match(askText, /1\. \[read\] big\.txt \(call #1\) — line \d+ of \d+ ends with "/u);
       assert.match(askText, /2\. \[read\] small\.txt \(call #1\) — line \d+ of \d+ ends with "/u);
       assert.ok(askText.endsWith(PRUNE_ASK_FINAL_LINE), 'the final line closes the ask');

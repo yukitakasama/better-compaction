@@ -187,10 +187,10 @@ test('forget → receipt → recall → usage reconcile runs end to end on one s
     const original = session.log.find(event => event.type === 'tool/result'
       && event.surfaceOp === 'append');
     assert.ok(original !== undefined, 'the result is on the live surface');
-    assert.deepEqual([...wired.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
+    assert.deepEqual([...wired.tools.keys()].sort(), ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       'the mount registers the whole inventory, whatever the session has stored');
 
-    const answer = await tool(wired.tools, 'forget').execute({ path: 'big.txt' });
+    const answer = await tool(wired.tools, 'better_compaction_forget').execute({ path: 'big.txt' });
     assert.deepEqual(answer, { status: 'scheduled', path: 'big.txt', ranges: [] });
     assert.equal(replacements(session).length, 0, 'a tool call never applies its own removal');
 
@@ -213,7 +213,7 @@ test('forget → receipt → recall → usage reconcile runs end to end on one s
 
     const recallId = /necromancy (recall:sha256:[0-9a-f]{64})/u.exec(receipt)?.[1];
     assert.ok(recallId !== undefined, 'the receipt names a recall id');
-    const restored = await tool(wired.tools, 'necromancy').execute({ id: recallId }) as
+    const restored = await tool(wired.tools, 'better_compaction_necromancy').execute({ id: recallId }) as
       Record<string, unknown>;
     assert.equal(restored['text'], BODY, 'recall returns the forgotten bytes exactly');
     assert.equal(restored['byteLength'], new TextEncoder().encode(BODY).length);
@@ -258,7 +258,7 @@ test('a refused forget stops the chain before any byte moves', async () => {
       input: { file_path: 'big.txt' }, meta: READ_META });
     session.append('turn/end', { turn: 1 });
     await wired.boundary(1);
-    const answer = await tool(wired.tools, 'forget')
+    const answer = await tool(wired.tools, 'better_compaction_forget')
       .execute({ path: 'big.txt', ranges: [{ startLine: 40, endLine: 41 }] }) as
       Record<string, unknown>;
     assert.equal(answer['status'], 'refused');

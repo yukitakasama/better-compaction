@@ -239,7 +239,7 @@ test('a live teardown reason flushes, clears the typed request, releases', async
     entry.ledger.close = async () => { closes += 1; await originalClose(); };
     entry.pendingAppends.push(owedAppend('rec-893-1', 'owed record'));
     entry.persistPendingAppends?.();
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-893' }, { surfaceOp: 'append' });
     assert.notEqual(readTypedPruneRequest(target), null,
       'the typed request is durable before the teardown');
@@ -275,7 +275,7 @@ test('session/disposed evicts an id that only the store held', async () => {
   try {
     const session = fakeSession('session-893-entryless');
     mount.observe(session, { type: 'user/message', seq: 300, surfaceOp: 'append',
-      data: { content: [{ type: 'text', text: '/cremate' }], source: { kind: 'user' } } });
+      data: { content: [{ type: 'text', text: '/better-compaction' }], source: { kind: 'user' } } });
     const item = mount.observe(session, { type: 'tool/result', seq: 301, surfaceOp: 'append',
       data: { turn: 1, step: 1, message: { role: 'tool',
         source: { kind: 'tool', callId: 'c1' }, toolCallId: 'c1',
@@ -318,7 +318,7 @@ test('a peer mount\'s pass leaves the typed request it did not write', async () 
     await mountA.sessionFor(id, sessionA);
     const sessionB = fakeSession(id);
     sessionB.on((sess, event) => { mountB.observe(sess, event); });
-    sessionB.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    sessionB.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1127' }, { surfaceOp: 'append' });
     const target = resolveSessionStorage(root, id);
     const written = readTypedPruneRequest(target);
@@ -368,7 +368,7 @@ test('a true ending leaves a peer mount\'s typed request', async () => {
     await mountA.sessionFor(id, sessionA);
     const sessionB = fakeSession(id);
     sessionB.on((sess, event) => { mountB.observe(sess, event); });
-    sessionB.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    sessionB.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1127-end' }, { surfaceOp: 'append' });
     const target = resolveSessionStorage(root, id);
     const written = readTypedPruneRequest(target);
@@ -452,7 +452,7 @@ test('a true ending on an id this mount never opened leaves a live peer\'s reque
   try {
     const sessionB = fakeSession(id);
     sessionB.on((sess, event) => { mountB.observe(sess, event); });
-    sessionB.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    sessionB.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1154' }, { surfaceOp: 'append' });
     const target = resolveSessionStorage(root, id);
     const written = readTypedPruneRequest(target);
@@ -481,7 +481,7 @@ test('a peer spelling the root with a trailing separator still owns its request'
   try {
     const sessionB = fakeSession(id);
     sessionB.on((sess, event) => { mountB.observe(sess, event); });
-    sessionB.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    sessionB.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1155' }, { surfaceOp: 'append' });
     const target = resolveSessionStorage(root, id);
     const written = readTypedPruneRequest(target);
@@ -511,7 +511,7 @@ test('a true ending on an opened id clears a closed writer\'s record', async () 
     await mountA.sessionFor(id, sessionA);
     const sessionB = fakeSession(id);
     sessionB.on((sess, event) => { mountB.observe(sess, event); });
-    sessionB.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    sessionB.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1156' }, { surfaceOp: 'append' });
     const target = resolveSessionStorage(root, id);
     assert.notEqual(readTypedPruneRequest(target), null, 'B\'s typed request is durable');
@@ -660,7 +660,7 @@ test('a refused pass-start clear is retried before the record replays', async ()
     await mount.sessionFor(id, session);
     session.on((sess, event) => { mount.observe(sess, event); });
     seedReadTurns(session);
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1159' }, { surfaceOp: 'append' });
     const written = readTypedPruneRequest(target);
     assert.notEqual(written, null, 'the typed request is durable and captured');
@@ -721,7 +721,7 @@ test('a refused true-ending clear is retried before the record replays', async (
     await mount.sessionFor(id, session);
     session.on((sess, event) => { mount.observe(sess, event); });
     seedReadTurns(session);
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1159-ended' }, { surfaceOp: 'append' });
     assert.notEqual(readTypedPruneRequest(target), null, 'the typed request is durable');
 
@@ -1069,7 +1069,7 @@ test('a refused second request does not shadow the served record\'s owed clear',
     await mount.sessionFor(id, session);
     session.on((sess, event) => { mount.observe(sess, event); });
     seedReadTurns(session);
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1163-first' }, { surfaceOp: 'append' });
     const first = readTypedPruneRequest(target);
     assert.notEqual(first, null, 'the first typed request is durable and captured');
@@ -1082,7 +1082,7 @@ test('a refused second request does not shadow the served record\'s owed clear',
     assert.notEqual(readTypedPruneRequest(target), null,
       'the refused pass-start clear left the served record readable');
 
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1163-second' }, { surfaceOp: 'append' });
     const refusedSecond = lines.filter(line => line.kind === 'mount-state-error'
       && line['fact'] === 'typedPruneRequest' && line['recorded'] === true);
@@ -1130,14 +1130,14 @@ test('a refused second request does not shadow the served record\'s owed clear',
     await control.sessionFor(controlId, controlSession);
     controlSession.on((sess, event) => { control.observe(sess, event); });
     seedReadTurns(controlSession);
-    controlSession.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    controlSession.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1163-cfirst' }, { surfaceOp: 'append' });
     const served = readTypedPruneRequest(controlTarget);
     assert.notEqual(served, null, 'the first typed request is durable');
     await control.runStep(controlSession, { turn: 4, step: 1 });
     assert.equal(controlLines.filter(line => line.kind === 'prune-recorded').length, 1,
       'the pass served the first record');
-    controlSession.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    controlSession.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1163-csecond' }, { surfaceOp: 'append' });
     const queued = readTypedPruneRequest(controlTarget);
     assert.notEqual(queued, null, 'the second request\'s write landed');
@@ -1180,7 +1180,7 @@ test('a reopen after a refused true-ending clear does not replay the condemned r
     await mount.sessionFor(id, session);
     session.on((sess, event) => { mount.observe(sess, event); });
     seedReadTurns(session);
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1164' }, { surfaceOp: 'append' });
     assert.notEqual(readTypedPruneRequest(target), null,
       'the typed request is durable and captured');
@@ -1243,7 +1243,7 @@ test('a reopen after a refused true-ending clear does not replay the condemned r
     await control.sessionFor(controlId, controlSession);
     controlSession.on((sess, event) => { control.observe(sess, event); });
     seedReadTurns(controlSession);
-    controlSession.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    controlSession.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1164-control' },
     { surfaceOp: 'append' });
     await control.endSession(controlSession, 'agent/disposed');
@@ -1376,7 +1376,7 @@ test('a refused pass-start read keeps the served record owed', async (t) => {
     await mount.sessionFor(id, session);
     session.on((sess, event) => { mount.observe(sess, event); });
     seedReadTurns(session);
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1166' }, { surfaceOp: 'append' });
     assert.notEqual(readTypedPruneRequest(target), null,
       'the typed request is durable and captured');
@@ -1444,7 +1444,7 @@ test('a refused pass-start read keeps the served record owed', async (t) => {
     await control.sessionFor(controlId, controlSession);
     controlSession.on((sess, event) => { control.observe(sess, event); });
     seedReadTurns(controlSession);
-    controlSession.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    controlSession.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1166-control' },
     { surfaceOp: 'append' });
     assert.notEqual(readTypedPruneRequest(controlTarget), null, 'the control request is durable');

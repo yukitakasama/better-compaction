@@ -102,7 +102,7 @@ test('a session that never opened an entry is evicted too', async () => {
   try {
     const session = fakeSession('session-433-entryless');
     mount.observe(session, synthetic('user/message', 100,
-      { content: [{ type: 'text', text: '/cremate' }], source: { kind: 'user' } }));
+      { content: [{ type: 'text', text: '/better-compaction' }], source: { kind: 'user' } }));
     const item = mount.observe(session, synthetic('tool/result', 101, { turn: 1, step: 1,
       message: { role: 'tool', source: { kind: 'tool', callId: 'c1' }, toolCallId: 'c1',
         content: [{ type: 'text', text: 'stale result' }], isError: false, id: 'result-c1' } }));
@@ -133,7 +133,7 @@ test('an opened session is evicted on session/end as before', async () => {
     const session = fakeSession('session-433-opened');
     await mount.sessionFor(session.id, session);
     mount.observe(session, synthetic('user/message', 200,
-      { content: [{ type: 'text', text: '/cremate' }], source: { kind: 'user' } }));
+      { content: [{ type: 'text', text: '/better-compaction' }], source: { kind: 'user' } }));
     assert.ok(mount.observe(session, synthetic('tool/result', 201, { turn: 1, step: 1,
       message: { role: 'tool', source: { kind: 'tool', callId: 'c2' }, toolCallId: 'c2',
         content: [{ type: 'text', text: 'stale result' }], isError: false, id: 'result-c2' } }))
@@ -153,7 +153,7 @@ test('an opened session is evicted on session/end as before', async () => {
   }
 });
 
-test('a pending /cremate request is cleared by eviction, not replayed on reopen', async () => {
+test('a pending /better-compaction request is cleared by eviction, not replayed on reopen', async () => {
   const lines: Line[] = [];
   const mount = createRacoonsMount({ config: resolvePluginConfig({
     contextWindowTokens: 1_000_000 }),
@@ -163,7 +163,7 @@ test('a pending /cremate request is cleared by eviction, not replayed on reopen'
     const session = fakeSession('session-402-evicted');
     session.on((sess, event) => { mount.observe(sess, event); });
     await mount.sessionFor(session.id, session);
-    session.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    session.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-1' });
     assert.equal(lines.filter((line) => line.kind === 'prune-requested').length, 1,
       'the request is recorded');
@@ -177,7 +177,7 @@ test('a pending /cremate request is cleared by eviction, not replayed on reopen'
     const consumed = fakeSession('session-402-consumed');
     consumed.on((sess, event) => { mount.observe(sess, event); });
     await mount.sessionFor(consumed.id, consumed);
-    consumed.append('user/message', { content: [{ type: 'text', text: '/cremate' }],
+    consumed.append('user/message', { content: [{ type: 'text', text: '/better-compaction' }],
       source: { kind: 'user' }, role: 'user', id: 'cremate-2' });
     await mount.runStep(consumed, { turn: 1, step: 1 });
     assert.equal(prunes(), 1, 'a request in an open session fires exactly once');
@@ -287,7 +287,7 @@ test('observation during close cannot repopulate an evicted session', async () =
       message: { role: 'tool', source: { kind: 'tool', callId: 'c1' }, toolCallId: 'c1',
         content: [{ type: 'text', text: 'late result' }], isError: false, id: 'result-c1' } }));
     mount.observe(session, synthetic('user/message', 403,
-      { content: [{ type: 'text', text: '/cremate' }], source: { kind: 'user' } }));
+      { content: [{ type: 'text', text: '/better-compaction' }], source: { kind: 'user' } }));
     mount.observeWire({ sessionId: session.id, messages: [
       { role: 'user', content: [{ type: 'text', text: 'late main request' }] }] });
 
@@ -299,7 +299,7 @@ test('observation during close cannot repopulate an evicted session', async () =
     assert.deepEqual(mainWire.sessionIds(), [],
       'no observed id survives the shutdown');
     assert.equal(lines.filter((line) => line.kind === 'prune-requested').length, 0,
-      'the late /cremate request was never recorded, so pruneRequests holds no id');
+      'the late /better-compaction request was never recorded, so pruneRequests holds no id');
     assert.deepEqual(mount.observedSessionIds(), [],
       'no per-session map (calls, buffers, pruneRequests, …) holds the id after close');
     assert.equal(mount.sessions.size, 0, 'close released the entry');

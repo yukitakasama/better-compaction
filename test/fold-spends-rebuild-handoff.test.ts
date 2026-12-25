@@ -182,7 +182,7 @@ async function dispatchRequest(host: Host, turn: number, stepNumber: number): Pr
   }
 }
 
-async function press(host: Host, name: 'cremate' | 'cremate-t2', turn: number, stepNumber: number): Promise<Row> {
+async function press(host: Host, name: 'better-compaction' | 'better-compaction-t2', turn: number, stepNumber: number): Promise<Row> {
   const command = registered.find((entry) => entry['name'] === name);
   assert.ok(command, `the product registered /${name}`);
   const live = host.live;
@@ -302,7 +302,7 @@ test('a landed manual fold spends the pending tier-1 batch: one replacement mess
       'the batch is stored against the node the fold keeps');
     const seqBeforePress = host.live.seq;
     host.live.append('step/start', { turn: 3, step: 1 });
-    const card = await press(host, 'cremate-t2', 3, 1);
+    const card = await press(host, 'better-compaction-t2', 3, 1);
     const seqAfterFold = host.live.seq;
     assert.equal(kinds(mounted.journal, 't2-folded').length, 1,
       `the press folded: ${JSON.stringify(card).slice(0, 200)} / ${trail(mounted.journal).slice(-400)}`);

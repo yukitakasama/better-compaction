@@ -3,9 +3,9 @@ export const NATIVE_COMPACTION_IDS = ['compaction-basic', 'tool-result-pruner'] 
 
 export const COMPACTION_GROUP_ID = 'compaction';
 
-export const CREMATOR_ROW_ID = 'cremator-compaction';
+export const CREMATOR_ROW_ID = 'better-compaction-compaction';
 
-export const CREMATOR_ROW_NAME = 'cremator-dsh/compaction';
+export const CREMATOR_ROW_NAME = 'better-compaction/compaction';
 
 export interface PresetOverride {
   readonly presetId: string;

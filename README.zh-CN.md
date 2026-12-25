@@ -69,15 +69,18 @@ Tier 1 的工作也可以提前在后台预取：当读数走到距离下一道 
 在 dsh 上装插件包，一条命令，挂载（harness 实例化出来的适配器）随包一起来：
 
 ```sh
-dsh plugin --profile web add cremator-dsh
+dsh plugin --profile web add better-compaction
 ```
 
-装完之后，dsh 的插件页会列出 CREMATOR，斜杠菜单里会多出 `/cremate`；直接输入 `/cremate` 也能触发同一轮清理。
+装完之后，dsh 的插件页会列出 `better-compaction`，斜杠菜单里会多出 `/better-compaction`
+（以及提前折叠用的 `/better-compaction-t2`）；直接输入 `/better-compaction` 也能触发同一轮清理。
+这个 fork 在 https://github.com/yukitakasama/better-compaction，插件、行和存储名都与原版分开，
+可以和上游 CREMATOR 装在同一个 profile 里；测试时建议每个会话只启用其中一个。
 
 用 OpenCode，或者不挂 dsh、只把任一适配器当库用：
 
 ```sh
-npm install cremator-dsh
+npm install better-compaction
 npm install cremator-opencode
 ```
 
@@ -90,10 +93,10 @@ OpenCode 的配置键和存储布局见 [packages/adapters/opencode/README.md](p
 | 包 | 内容 |
 | --- | --- |
 | [`@cremator/core`](packages/core/README.md) | 计量器、片段、规则、各类焚化规则、守卫、账本、回退规划器、引擎；core 从不导入 harness 代码。 |
-| `cremator-dsh` | dsh 适配器：接缝映射、挂载入口，以及 `forget`、`necromancy`（按召回 id 还原忘掉的字节）和 `history_search`（搜索被删内容）三个工具。 |
+| `better-compaction` | dsh 适配器：接缝映射、挂载入口，以及 `better_compaction_forget`、`better_compaction_necromancy`（按召回 id 还原忘掉的字节）和 `history_search`（搜索被删内容）三个工具。 |
 | [`cremator-opencode`](packages/adapters/opencode/README.md) | OpenCode 适配器：在 OpenCode 2.4.0 的上下文钩子和菜单部件上包一层很薄的接缝映射；只有功能测试，真实运行的证据已撤回。 |
 
-用 `npm install cremator-dsh` 或 `npm install cremator-opencode` 安装；`@cremator/core` 会作为依赖装上。
+用 `npm install better-compaction` 或 `npm install cremator-opencode` 安装；`@cremator/core` 会作为依赖装上。
 
 ## 局限
 

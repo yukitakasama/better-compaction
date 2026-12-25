@@ -17,7 +17,7 @@ let routeHasWindow = true;
 let answerAfterMs = 0;
 const registered: Row[] = [];
 
-async function press(host: Host, name: 'cremate' | 'cremate-t2', turn: number, stepNumber: number): Promise<Row> {
+async function press(host: Host, name: 'better-compaction' | 'better-compaction-t2', turn: number, stepNumber: number): Promise<Row> {
   const command = registered.find((entry) => entry['name'] === name);
   assert.ok(command, `the product registered /${name}`);
   const live = host.live;
@@ -356,7 +356,7 @@ test('a due host point the gate refuses is named: a typed manual request writes 
     step(host.live, 1, 2, { inputTokens: 399_000, outputTokens: 1_100, totalTokens: 400_100, cacheReadTokens: 0 }, 'small');
     host.live.append('step/start', { turn: 1, step: 3 });
     const typed = host.live.append('user/message', { role: 'user', id: randomUUID(), source: { kind: 'user' },
-      content: [{ type: 'text', text: '/cremate' }] }, { surfaceOp: 'append' });
+      content: [{ type: 'text', text: '/better-compaction' }] }, { surfaceOp: 'append' });
     (host.ctx as unknown as { emit(name: string, ...a: unknown[]): void })
       .emit('session/event', host.live, typed);
     const seq = host.live.seq;
@@ -467,7 +467,7 @@ test('a manual tier-2 press in a turn without a step leaves the later automatic 
   await withHost(t, async (host, journal) => {
     await preStep(host, 1, 2);
     step(host.live, 1, 2, { inputTokens: 249_000, outputTokens: 1_100, totalTokens: 250_100, cacheReadTokens: 0 }, 'small');
-    const card = await press(host, 'cremate-t2', 2, 1);
+    const card = await press(host, 'better-compaction-t2', 2, 1);
     assert.ok(card['kind'] !== 'error' || !/busy/i.test(String(card['text'])),
       `the press was taken: ${JSON.stringify(card).slice(0, 200)}`);
     host.live.append('step/start', { turn: 3, step: 1 });

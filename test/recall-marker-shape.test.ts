@@ -18,7 +18,7 @@ function recallRecord(body: string): RecallRecord {
     parts: [{ source, bytes: partBytes, removedRanges: [] }] };
 }
 
-const recallSpec = DSH_TOOL_SPECS.find(spec => spec.name === 'necromancy') as ToolSpec;
+const recallSpec = DSH_TOOL_SPECS.find(spec => spec.name === 'better_compaction_necromancy') as ToolSpec;
 
 const SENTINEL_IDS = [
   'e08060be75515b5e34fe73a8c3282a59dc3297f11e275baf65b16685aa5f8b94',
@@ -38,7 +38,7 @@ test('the payload the model copied is accepted and restores the bytes', async ()
   const record = recallRecord(body);
   const asked: string[] = [];
   const tools = createDshTools({ recall: async id => { asked.push(id); return record; } });
-  const recall = tools.find(tool => tool.spec.name === 'necromancy');
+  const recall = tools.find(tool => tool.spec.name === 'better_compaction_necromancy');
   assert.ok(recall !== undefined, 'the recall tool is registered');
   for (const hex of SENTINEL_IDS) {
     const payload = sentinel(`recall:sha256:${hex}`);
@@ -55,7 +55,7 @@ test('the shipped id spelling still works beside it', async () => {
   const body = 'one body\n';
   const record = recallRecord(body);
   const tools = createDshTools({ recall: async () => record });
-  const recall = tools.find(tool => tool.spec.name === 'necromancy');
+  const recall = tools.find(tool => tool.spec.name === 'better_compaction_necromancy');
   assert.ok(recall !== undefined, 'the recall tool is registered');
   const output = await recall.execute({ id: record.id }) as DshRecallOutput;
   assert.equal(output.text, body, '{"id": <receipt id>} still restores the bytes');
@@ -65,7 +65,7 @@ test('a payload that names no id answers the one line, never a throw', async () 
   const record = recallRecord('x\n');
   const asked: string[] = [];
   const tools = createDshTools({ recall: async id => { asked.push(id); return record; } });
-  const recall = tools.find(tool => tool.spec.name === 'necromancy');
+  const recall = tools.find(tool => tool.spec.name === 'better_compaction_necromancy');
   assert.ok(recall !== undefined, 'the recall tool is registered');
   for (const payload of [{}, { cremator: 'removed', v: 1 }, { recall: '' }, { id: 5 }]) {
     const output = await recall.execute(payload) as { text: string };

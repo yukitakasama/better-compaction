@@ -7,7 +7,7 @@ import type { CrematedTierSums } from './prune-round-store.js';
 import { readCrematedTierRead } from './prune-round-store.js';
 import { openLedger, resolveSessionStorage } from './storage.js';
 
-export const CREMATED_ROUTE_PATH = '/cremator/cremated';
+export const CREMATED_ROUTE_PATH = '/better-compaction/cremated';
 
 export type HandoffStall = 'requested' | 'failed' | 'unavailable';
 type ReadHandoffStall = (sessionId: string) => HandoffStall | undefined;

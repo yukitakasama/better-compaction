@@ -54,18 +54,18 @@ test('a reset clears the saved defaults, keeps a session record, and leaves the 
   const host = makeHost(root, { saves });
 
   const own = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-1', 'PUT', { t2PostPassRatio: 0.6 }));
+    request('/better-compaction/policy?session=s-1', 'PUT', { t2PostPassRatio: 0.6 }));
   assert.equal(own.status, 200);
   const saved = await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-1', 'PUT', { saveAsDefault: true }));
+    request('/better-compaction/policy?session=s-1', 'PUT', { saveAsDefault: true }));
   assert.equal(saved.status, 200);
   assert.equal(saves.length, 1, 'the save item wrote the record');
   const fresh = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-2')));
+    request('/better-compaction/policy?session=s-2')));
   assert.equal((fresh['effective'] as Record<string, unknown>)['t2PostPassRatio'], 0.6,
     'a session with no settings starts from the default');
 
-  const reset = await handlePolicyRequest(host, request('/cremator/policy', 'PUT',
+  const reset = await handlePolicyRequest(host, request('/better-compaction/policy', 'PUT',
     { resetDefaults: true }));
   assert.equal(reset.status, 200);
   assert.equal(reset.headers.get('cache-control'), 'no-store');
@@ -79,30 +79,30 @@ test('a reset clears the saved defaults, keeps a session record, and leaves the 
   assert.equal(effective['t1TriggerRatio'], 0.25, 'and the T1 bar is the configured one');
 
   const page = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?defaults=1')));
+    request('/better-compaction/policy?defaults=1')));
   assert.deepEqual(page['allSessions'], {});
   assert.equal((page['effective'] as Record<string, unknown>)['t2PostPassRatio'],
     DEFAULT_TIERED_COMPACTION.t2PostPassRatio);
 
   const opened = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-3')));
+    request('/better-compaction/policy?session=s-3')));
   assert.equal((opened['effective'] as Record<string, unknown>)['t2PostPassRatio'],
     DEFAULT_TIERED_COMPACTION.t2PostPassRatio);
 
   const kept = await payload(await handlePolicyRequest(host,
-    request('/cremator/policy?session=s-1')));
+    request('/better-compaction/policy?session=s-1')));
   assert.deepEqual(kept['policy'], { t2PostPassRatio: 0.6 });
   assert.equal((kept['effective'] as Record<string, unknown>)['t2PostPassRatio'], 0.6,
     'the session still runs under its own value');
 
-  const mixed = await handlePolicyRequest(host, request('/cremator/policy', 'PUT',
+  const mixed = await handlePolicyRequest(host, request('/better-compaction/policy', 'PUT',
     { resetDefaults: true, t1Percent: 40 }));
   assert.equal(mixed.status, 400);
   assert.match(String((await payload(mixed))['error']), /cannot be combined/u);
-  const notTrue = await handlePolicyRequest(host, request('/cremator/policy', 'PUT',
+  const notTrue = await handlePolicyRequest(host, request('/better-compaction/policy', 'PUT',
     { resetDefaults: false }));
   assert.equal(notTrue.status, 400);
-  const foreign = new Request(`http://${SITE}/cremator/policy`, {
+  const foreign = new Request(`http://${SITE}/better-compaction/policy`, {
     method: 'PUT',
     headers: { host: SITE, 'content-type': 'application/json', origin: 'http://evil.example' },
     body: JSON.stringify({ resetDefaults: true }),
@@ -277,7 +277,7 @@ test('the config page carries one reset control, and it clears through the route
   assert.deepEqual(calls, [], 'the second click starts nothing either');
   client.runTimers();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(calls, ['PUT /cremator/policy {"resetDefaults":true}'],
+  assert.deepEqual(calls, ['PUT /better-compaction/policy {"resetDefaults":true}'],
     'one sessionless write, and nothing else');
   assert.match(textOf(client.render(page.component, { view: 'page', form })),
     /Reset to default: a session with no saved settings starts from this profile's own settings again/u,
@@ -325,7 +325,7 @@ test('the popover carries no all-sessions reset, and its own Reset still clears 
 
   (sessionReset?.props?.['onClick'] as () => void)();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(calls, ['PUT /cremator/policy?session=s-1 {"reset":true}'],
+  assert.deepEqual(calls, ['PUT /better-compaction/policy?session=s-1 {"reset":true}'],
     'one session-scoped write, and nothing else');
   const status = walk(client.render(dock.component, { sessionId: 's-1' }))
     .filter(node => node.props?.['role'] === 'status').map(node => textOf(node));

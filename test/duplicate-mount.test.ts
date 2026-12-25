@@ -186,7 +186,7 @@ async function servePolicy(server: StubWebServer): Promise<number> {
   const handler = route.handler;
   assert.ok(handler !== undefined, 'the policy route is handler-shaped');
   const { response, answer } = nodeResponse();
-  await handler(nodeRequest('GET', '/cremator/policy?session=s1',
+  await handler(nodeRequest('GET', '/better-compaction/policy?session=s1',
     { host: '127.0.0.1:3080' }), response);
   return answer.status;
 }
@@ -196,7 +196,7 @@ async function serveCremated(server: StubWebServer): Promise<number> {
   assert.ok(route !== undefined, 'the counter route is registered');
   const resource = route.resource;
   assert.ok(resource !== undefined, 'the counter route is resource-shaped');
-  return (await resource(new Request('http://127.0.0.1:3080/cremator/cremated?session=s1'))).status;
+  return (await resource(new Request('http://127.0.0.1:3080/better-compaction/cremated?session=s1'))).status;
 }
 
 function routeKeys(): string[] {
@@ -386,7 +386,7 @@ test('a joined apply\'s adopted window reaches a cold policy read', async () => 
     const handler = route.handler;
     assert.ok(handler !== undefined, 'the policy route is handler-shaped');
     const { response, answer } = nodeResponse();
-    await handler(nodeRequest('GET', '/cremator/policy?session=cold',
+    await handler(nodeRequest('GET', '/better-compaction/policy?session=cold',
       { host: '127.0.0.1:3080' }), response);
     assert.equal(answer.status, 200);
     const body = JSON.parse(answer.body) as Record<string, unknown>;
@@ -434,7 +434,7 @@ test('a route collision at mount is named once in the warn log and the journal',
   try {
     await plugin.apply(host.ctx, {});
     assert.equal(warnings.length, 1, 'one warn line for the thrown registration');
-    assert.match(warnings[0] ?? '', /registration failed for \/cremator\/policy/u);
+    assert.match(warnings[0] ?? '', /registration failed for \/better-compaction\/policy/u);
     assert.match(warnings[0] ?? '', /duplicate route/u);
     const journaled = lines.filter(line => line['kind'] === 'route-registration-error');
     assert.equal(journaled.length, 1, 'one journal line for the thrown registration');
@@ -460,7 +460,7 @@ test('a counter route collision at mount is named once in the warn log and the j
   try {
     await plugin.apply(host.ctx, {});
     assert.equal(warnings.length, 1, 'one warn line for the thrown registration');
-    assert.match(warnings[0] ?? '', /registration failed for \/cremator\/cremated/u);
+    assert.match(warnings[0] ?? '', /registration failed for \/better-compaction\/cremated/u);
     assert.match(warnings[0] ?? '', /duplicate route/u);
     const journaled = lines.filter(line => line['kind'] === 'route-registration-error');
     assert.equal(journaled.length, 1, 'one journal line for the thrown registration');
@@ -486,7 +486,7 @@ test('a joined mount holds one tool registration and keeps it when the first hol
   try {
     await plugin.apply(first.ctx, {});
     await plugin.apply(second.ctx, {});
-    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
+    assert.deepEqual([...registry.tools.keys()].sort(), ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       'the joined mount holds one copy of each tool');
     const rows = lines.filter(line => line['kind'] === 'tool-registration');
     assert.deepEqual(rows.map(row => row['reason']),
@@ -496,7 +496,7 @@ test('a joined mount holds one tool registration and keeps it when the first hol
       'no duplicate-registration failure reached the journal');
 
     await first.close();
-    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
+    assert.deepEqual([...registry.tools.keys()].sort(), ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       "the first holder's unload took no tool from the remaining holder");
     const released = lines.filter(line => line['kind'] === 'tool-registration').at(-1);
     assert.equal(released?.['reason'], 'holder-released',
@@ -529,7 +529,7 @@ test('the delayed tools service registers once for two holders', async () => {
 
     first.openTools();
     second.openTools();
-    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
+    assert.deepEqual([...registry.tools.keys()].sort(), ['better_compaction_forget', 'better_compaction_necromancy', 'history_search'],
       'the delayed service carries one copy of each tool for both holders');
     const registered = lines.filter(line => line['kind'] === 'tool-registration'
       && line['status'] === 'registered');

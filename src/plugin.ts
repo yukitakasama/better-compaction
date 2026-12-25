@@ -133,7 +133,7 @@ export type {
   RacoonsStorageErrorCode, RacoonsStorageOptions, ResolvedRacoonsStorage,
 } from './storage.js';
 
-export const CREMATOR_PLUGIN_NAME = 'cremator';
+export const CREMATOR_PLUGIN_NAME = 'better-compaction';
 
 const ASK_CARD_NAME = 'Cremating memory trash';
 
@@ -5256,7 +5256,7 @@ function hostTool(tool: DshToolRegistration): DshHostTool {
     parameters: tool.spec.parameters,
     output: {
       schema: {},
-      render: (_args: unknown, value: unknown): unknown => tool.spec.name === 'forget'
+      render: (_args: unknown, value: unknown): unknown => tool.spec.name === 'better_compaction_forget'
         ? [{ type: 'text', text: forgetAnswerText(value) }] : recallAnswerBlocks(value),
     },
     execute: async (args: unknown, context?: unknown): Promise<unknown> =>
