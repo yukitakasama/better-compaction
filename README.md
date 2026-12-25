@@ -50,6 +50,8 @@ Tier 1 work can also be prefetched before it is due: once the reading reaches 80
 Two illustrative ask-table rows; below them, one tombstone. That forget drops a whole result, so the
 tombstone names no line ranges:
 
+Before any model judgement, CREMATOR also runs a step-level local mask (no LLM call): an old, oversized tool result is cut down to its first and last lines and a tombstones replaces the middle. It runs under its own hysteresis: it acts only when the reading reaches the Tier 1 bar multiplied by `observationCapBarRatio` (default 1), at most once every `observationCapCooldownSteps` steps (default 2), and only if it can free at least `minFreedBytes`. Configure the mask with `observationCap` (true/false or `{ enabled, capBytes, keepHeadLines, keepTailLines, minAgeSteps, minFreedBytes }`; defaults on, cap 8192 bytes, 20 head and 20 tail lines, age 4 steps, 4096 freed). At the Tier 1 line the mask gets the first chance: if the reading after it meets `t1LocalTargetRatio * bar` (default 0.4) the pass is marked complete locally without asking the model. Set `t1Decision` to `auto` (local-first, then model; default), `local` (never ask the model at Tier 1) or `model` (skip the local mask and always ask). Tier 2 fold checkpoints are incremental: a cut folds only the turns after the last checkpoint, and the checkpoint text carries a `[fold-source] archive=transcript seqs=… nodes=… sha256=…` line naming its source span and digest. Removed content is indexed for search: the `history_search` tool takes `queries` (one or more phrases) and `k` (default 8, at most 20) and returns hits with `recallId`, `path`, `nodeId`, removed byte `ranges`, a `snippet`, `sha` and `score`; the index is derived from the ledger and rebuilds itself on the next search, and `necromancy` still restores the exact bytes.
+
 ```text
 1. [Read] src/needle.ts (call #1) — line 1 of 3 ends with "first line" · line 3 of 3 ends with "third line" [3 lines]
 2. [Read] config.ts (call #1) — line 60 of 201 ends with "retries: 3" · line 140 of 201 ends with "exit 1" [201 lines]
@@ -94,7 +96,7 @@ For OpenCode, its config keys and storage layout are in
 | Package | What it carries |
 | --- | --- |
 | [`@cremator/core`](packages/core/README.md) | Meter, episodes, rules, cremation families, guard, ledger, revert planner, engine; the core never imports harness code. |
-| `cremator-dsh` | dsh adapter: seam mapping, the mount entry, the `forget` and `necromancy` tools (`necromancy` restores forgotten bytes by recall id). |
+| `cremator-dsh` | dsh adapter: seam mapping, the mount entry, the `forget`, `necromancy` (restores forgotten bytes by recall id) and `history_search` (searches removed content) tools. |
 | [`cremator-opencode`](packages/adapters/opencode/README.md) | OpenCode adapter: a thin seam mapping over OpenCode 2.4.0's context hooks and menu parts. |
 
 Install with `npm install cremator-dsh` or `npm install cremator-opencode`;

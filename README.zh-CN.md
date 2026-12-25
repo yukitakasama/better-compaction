@@ -46,6 +46,8 @@ Tier 1 的工作也可以提前在后台预取：当读数走到距离下一道 
 
 下面截一段示意：表里只列两行，墓碑只列一条——那次 forget 删的是整个结果，所以墓碑里没有行范围：
 
+在交给模型判断之前，CREMATOR 还会每一步跑一遍本地观察掩码（不调用 LLM）：又旧又大的工具结果会被截成首尾各若干行，中间换成一条墓碑。它有自己的迟滞条件：读数到达 Tier 1 触发线乘以 `observationCapBarRatio`（默认 1）才动手，每 `observationCapCooldownSteps` 步（默认 2）最多一次，且至少能省下 `minFreedBytes` 字节。用 `observationCap` 配置（true/false 或 `{ enabled, capBytes, keepHeadLines, keepTailLines, minAgeSteps, minFreedBytes }`；默认开启，上限 8192 字节，首尾各保留 20 行，最少 4 步前的旧结果，至少省 4096 字节）。到达 Tier 1 线时掩码先试一次：掩码后的读数若不超过 `t1LocalTargetRatio * bar`（默认 0.4），这一轮就算在本地完成，不再询问模型。`t1Decision` 可选 `auto`（先本地后模型，默认）、`local`（Tier 1 永不问模型）或 `model`（跳过本地掩码，始终询问）。Tier 2 折叠检查点是增量的：只折叠上一个检查点之后的轮次，检查点文本带一行 `[fold-source] archive=transcript seqs=… nodes=… sha256=…` 标明来源区段和摘要。删掉的内容还会进入搜索索引：`history_search` 工具接受 `queries`（一个或多个短语）和 `k`（默认 8，最多 20），返回带 `recallId`、`path`、`nodeId`、被删字节 `ranges`、`snippet`、`sha` 和 `score` 的命中；索引是从账本派生的，下次搜索时会自动重建，`necromancy` 仍能按召回 id 还原原文。
+
 ```text
 1. [Read] src/needle.ts (call #1) — line 1 of 3 ends with "first line" · line 3 of 3 ends with "third line" [3 lines]
 2. [Read] config.ts (call #1) — line 60 of 201 ends with "retries: 3" · line 140 of 201 ends with "exit 1" [201 lines]
@@ -88,7 +90,7 @@ OpenCode 的配置键和存储布局见 [packages/adapters/opencode/README.md](p
 | 包 | 内容 |
 | --- | --- |
 | [`@cremator/core`](packages/core/README.md) | 计量器、片段、规则、各类焚化规则、守卫、账本、回退规划器、引擎；core 从不导入 harness 代码。 |
-| `cremator-dsh` | dsh 适配器：接缝映射、挂载入口、`forget` 和 `necromancy` 两个工具（`necromancy` 按召回 id 把忘掉的字节还原）。 |
+| `cremator-dsh` | dsh 适配器：接缝映射、挂载入口，以及 `forget`、`necromancy`（按召回 id 还原忘掉的字节）和 `history_search`（搜索被删内容）三个工具。 |
 | [`cremator-opencode`](packages/adapters/opencode/README.md) | OpenCode 适配器：在 OpenCode 2.4.0 的上下文钩子和菜单部件上包一层很薄的接缝映射；只有功能测试，真实运行的证据已撤回。 |
 
 用 `npm install cremator-dsh` 或 `npm install cremator-opencode` 安装；`@cremator/core` 会作为依赖装上。

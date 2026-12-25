@@ -3,7 +3,9 @@ import type { ToolResultNode } from "../types/transcript.js";
 import { sliceBytes } from "../util/bytes.js";
 import { sha256Sync } from "../util/hash.js";
 import type { ProcessingUnit } from "../units/types.js";
-import { planClosedEpisodes, planDuplicates, planStaleRereads } from "./level1-families.js";
+import {
+  planClosedEpisodes, planDuplicates, planOversizedObservations, planStaleRereads,
+} from "./level1-families.js";
 import type { LocatedUnit } from "./level1-families.js";
 import { gateRemovals, l1Claims } from "./survivors.js";
 import type { RemovalCancellation } from "./survivors.js";
@@ -13,6 +15,7 @@ export const LEVEL1_RULES = [
   "stale-exact-reread",
   "closed-episode",
   "byte-identical-duplicates",
+  "oversized-observation",
 ] as const;
 
 export function planLevel1Prune(input: Level1PruneInput): Level1PrunePlan {
@@ -37,6 +40,9 @@ export function planLevel1Prune(input: Level1PruneInput): Level1PrunePlan {
   planClosedEpisodes(located, input.episodes, removed);
   planStaleRereads(located, removed);
   planDuplicates(located, removed);
+  if (input.observationCap !== undefined) {
+    planOversizedObservations(located, removed, input.observationCap);
+  }
 
   const raw: Level1Removal[] = [];
   for (const unit of ordered) {

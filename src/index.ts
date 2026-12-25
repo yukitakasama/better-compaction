@@ -47,6 +47,7 @@ export {
 } from './tools.js';
 export type { DshRecallMissing } from './tools.js';
 export type {
+  DshArchiveSearchHit, DshArchiveSearchRequest, DshHistorySearchOutput,
   DshRecallOutput, DshRecallPart, DshToolHost, DshToolRegistration, DshToolSources,
 } from './tools.js';
 export { BULK_CODE_OF } from './judge-tables.js';

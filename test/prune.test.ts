@@ -566,7 +566,7 @@ const ASK_SCENARIOS: readonly AskScenario[] = [
       assert.equal(outcome.asks, 2, at('every send is counted, none of them readable'));
       const record = recordOf(records);
       assert.deepEqual(record?.['l1RemovalCount'],
-        { 'stale-exact-reread': 1, 'closed-episode': 0, 'byte-identical-duplicates': 0 },
+        { 'stale-exact-reread': 1, 'closed-episode': 0, 'byte-identical-duplicates': 0, 'oversized-observation': 0 },
         at('L1 is counted and untouched'));
       assert.deepEqual(record?.['l2RemovalCount'],
         { keeplines: 0, forgetall: 0, forgetlines: 0 }, at('no L2 row removed anything'));
@@ -681,7 +681,7 @@ test('the pass sends one ask over main\'s wire, moves nothing, and journals the 
       const record = recordOf(setupResult.records);
       assert.ok(record !== undefined, 'the pass journals prune-recorded');
       assert.deepEqual(record['l1RemovalCount'],
-        { 'stale-exact-reread': 0, 'closed-episode': 0, 'byte-identical-duplicates': 0 });
+        { 'stale-exact-reread': 0, 'closed-episode': 0, 'byte-identical-duplicates': 0, 'oversized-observation': 0 });
       assert.deepEqual(record['l2RemovalCount'], { keeplines: 1, forgetall: 1, forgetlines: 0 });
       assert.deepEqual(record['refusedCount'],
         { 'missing-index': 0, 'duplicate-index': 0, 'malformed-row': 0,
@@ -795,7 +795,7 @@ test('a pass that cannot ask still records L1 and names its reason', async () =>
         const record = recordOf(setupResult.records);
         assert.equal(record?.['reason'], scenario.reason, at('the record carries the reason'));
         assert.deepEqual(record?.['l1RemovalCount'],
-          { 'stale-exact-reread': 1, 'closed-episode': 0, 'byte-identical-duplicates': 0 },
+          { 'stale-exact-reread': 1, 'closed-episode': 0, 'byte-identical-duplicates': 0, 'oversized-observation': 0 },
           at('L1 is counted and stands'));
         assert.deepEqual(record?.['l2RemovalCount'],
           { keeplines: 0, forgetall: 0, forgetlines: 0 }, at('no L2 row removed anything'));
@@ -954,7 +954,7 @@ test('a throwing route getter is contained as a journaled off outcome, never a t
       const record = recordOf(setupResult.records);
       assert.equal(record?.['reason'], 'not-configured', 'the record carries the reason');
       assert.deepEqual(record?.['l1RemovalCount'],
-        { 'stale-exact-reread': 1, 'closed-episode': 0, 'byte-identical-duplicates': 0 },
+        { 'stale-exact-reread': 1, 'closed-episode': 0, 'byte-identical-duplicates': 0, 'oversized-observation': 0 },
         'L1 is counted and stands');
     } finally {
       await setupResult.mount.close();

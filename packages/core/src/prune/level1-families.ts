@@ -3,13 +3,17 @@ import type { Episode } from "../episodes/types.js";
 import type { Sha256, UnitId } from "../types/identity.js";
 import type { ToolResultNode } from "../types/transcript.js";
 import { equalBytes } from "../util/bytes.js";
+import { splitLineOffsets } from "../util/lines.js";
 import type { ProcessingUnit } from "../units/types.js";
 import type {
   ByteIdenticalDuplicatesProof,
   ClosedEpisodeProof,
   Level1Removal,
+  ObservationCapOptions,
+  OversizedObservationProof,
   StaleExactRereadProof,
 } from "./types.js";
+import type { KeptLineSpan } from "../verdicts/types.js";
 
 export interface LocatedUnit {
   readonly unit: ProcessingUnit;
@@ -151,5 +155,54 @@ export function planDuplicates(
       };
       removed.set(member.unit.id, { unitId: member.unit.id, rule: "byte-identical-duplicates", proof });
     }
+  }
+}
+
+export function planOversizedObservations(
+  located: readonly LocatedUnit[],
+  removed: Map<UnitId, Level1Removal>,
+  options: ObservationCapOptions,
+): void {
+  if (!options.enabled) return;
+  for (const entry of located) {
+    if (removed.has(entry.unit.id)) continue;
+    if (entry.unit.kind !== "tool-result") continue;
+    if (entry.node.evidence.failed === true) continue;
+    const lines = entry.unit.span.lineRange;
+    if (lines === null) continue;
+    const count = lines.endLineInclusive - lines.startLine + 1;
+    if (count <= options.keepHeadLines + options.keepTailLines) continue;
+    if (entry.content.length < options.capBytes) continue;
+    const ageSteps = options.currentStepOrdinal - entry.node.stepOrdinal;
+    if (!Number.isSafeInteger(ageSteps) || ageSteps < options.minAgeSteps) continue;
+    const forgotten: KeptLineSpan[] = [{
+      from: options.keepHeadLines + 1,
+      to: count - options.keepTailLines,
+    }];
+    const offsets = splitLineOffsets(entry.content);
+    let freedBytes = 0;
+    for (const span of forgotten) {
+      const head = offsets[lines.startLine + span.from - 2];
+      const tail = offsets[lines.startLine + span.to - 2];
+      if (head === undefined || tail === undefined) continue;
+      freedBytes += tail.endByteExclusive - head.startByte;
+    }
+    if (freedBytes < options.minFreedBytes) continue;
+    const proof: OversizedObservationProof = {
+      rule: "oversized-observation",
+      nodeId: entry.node.id,
+      lineCount: count,
+      keptHeadLines: options.keepHeadLines,
+      keptTailLines: options.keepTailLines,
+      capBytes: options.capBytes,
+      ageSteps,
+    };
+    removed.set(entry.unit.id, {
+      unitId: entry.unit.id,
+      rule: "oversized-observation",
+      action: "forgetlines",
+      ranges: forgotten,
+      proof,
+    });
   }
 }

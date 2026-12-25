@@ -19,7 +19,7 @@ export interface ToolSurfaceDeps {
   readonly configuredToolHost: DshToolHost | undefined;
   readonly warn: (message: string) => void;
   readonly resolveLiveEntry: (mount: RacoonsMount, ctx: DshMountContext,
-    context: unknown, tool: 'forget' | 'recall') => RacoonsSessionEntry;
+    context: unknown, tool: 'forget' | 'recall' | 'history_search') => RacoonsSessionEntry;
   readonly recallCoveringOf: (session: DshMountSession,
     id: RecallId) => DshRecallCovering | null;
   readonly shareMountTools: (mount: RacoonsMount, toolHost: DshToolHost,
@@ -46,6 +46,18 @@ export function registerMountToolSurface(deps: ToolSurfaceDeps): void {
     forget: async (request, context) => {
       const entry = resolveLiveEntry(mount, ctx, context, 'forget');
       return mount.runToolWork(entry.sessionId, () => entry.adapter.forget(request));
+    },
+    archiveSearch: async (request, context) => {
+      const entry = resolveLiveEntry(mount, ctx, context, 'history_search');
+      const ledger = entry.ledger;
+      if (ledger.searchArchives === undefined) {
+        return { queries: request.queries, hits: [],
+          note: 'this host has no archive search index' };
+      }
+      const hits = await mount.runToolWork(entry.sessionId, () => ledger.searchArchives!({
+        sessionId: entry.sessionId, queries: request.queries, k: request.k,
+      }));
+      return { queries: request.queries, hits };
     },
   };
   const offered = DSH_TOOL_SPECS.map(spec => spec.name);

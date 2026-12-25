@@ -151,8 +151,8 @@ async function oversizedRetainedPrefixCase(): Promise<void> {
       `the first hijack prices the host-metered 190,000 reading (journal: ${trace()})`);
     assert.equal(hijack[0]?.['decision'], 'write-t2',
       `the quote is good, so the fold is written (journal: ${trace()})`);
-    assert.equal(hijack[0]?.['postFoldTokens'], 135_683,
-      'the fold row prices the kept surface at 135,683 tokens');
+    assert.equal(hijack[0]?.['postFoldTokens'], 135_715,
+      'the fold row prices the kept surface at 135,715 tokens (the fold-source line is priced in)');
     assert.ok(Number(hijack[0]?.['postFoldTokens']) > 80_001,
       'the priced projection is over the 40% line (80,001): the retired dry test '
       + 'would have skipped the fold, and writes it');
@@ -317,4 +317,3 @@ test('C: an oversized T3 retained prefix allows exactly one native compaction af
   });
 
 runSuite("test/t3-retained-prefix.test.ts");
-

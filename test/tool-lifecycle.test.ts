@@ -70,7 +70,7 @@ test('a mount with no tools service names the absent outcome', async () => {
   assert.equal(outcome.length, 1, 'the absent service is named once');
   assert.equal(outcome[0]?.['status'], 'absent');
   assert.equal(outcome[0]?.['registered'], 0, 'no tool is advertised');
-  assert.deepEqual(outcome[0]?.['offered'], ['forget', 'necromancy'],
+  assert.deepEqual(outcome[0]?.['offered'], ['forget', 'necromancy', 'history_search'],
     'the offered inventory is still named');
   assert.equal(outcome[0]?.['reason'], 'no-tools-service');
   assert.equal(lines.filter((line) => line.kind === 'mounted').length, 1,
@@ -100,11 +100,11 @@ test('a successful registration is distinguishable from an absent service', asyn
   const outcome = lines.filter((line) => line.kind === 'tool-registration');
   assert.equal(outcome.length, 1);
   assert.equal(outcome[0]?.['status'], 'registered');
-  assert.equal(outcome[0]?.['registered'], 2);
-  assert.deepEqual(outcome[0]?.['offered'], ['forget', 'necromancy']);
+  assert.equal(outcome[0]?.['registered'], 3);
+  assert.deepEqual(outcome[0]?.['offered'], ['forget', 'necromancy', 'history_search']);
   assert.equal(outcome[0]?.['withheld'], undefined, 'no tool is withheld');
   assert.equal(outcome[0]?.['reason'], undefined, 'an absent service is not claimed');
-  assert.deepEqual(registered, ['forget', 'necromancy'],
+  assert.deepEqual(registered, ['forget', 'necromancy', 'history_search'],
     'the whole inventory reached the host registry');
   assert.equal(injected.some(deps => deps.includes('tools')), false,
     'an already available host registers immediately without a second subscription');
@@ -153,13 +153,13 @@ test('tools register when the optional service becomes available', async () => {
   } as unknown as DshMountContext;
   toolCallbacks[0]?.(scoped);
 
-  assert.deepEqual(registered, ['forget', 'necromancy'],
+  assert.deepEqual(registered, ['forget', 'necromancy', 'history_search'],
     'both tools register when the service arrives');
   assert.deepEqual(lines.filter(line => line.kind === 'tool-registration').map(line => line['status']),
     ['pending', 'registered'], 'the journal records the completed registration');
 
   for (const dispose of disposers.reverse()) dispose();
-  assert.deepEqual(unregistered, ['necromancy', 'forget'],
+  assert.deepEqual(unregistered, ['history_search', 'necromancy', 'forget'],
     'Cordis removes the registrations in reverse order');
 });
 
@@ -189,7 +189,7 @@ test('a refusing tool host is a named, fail-open mount', async () => {
   const failed = lines.filter((line) => line.kind === 'tool-registration-error');
   assert.equal(failed.length, 1, 'exactly one named registration line');
   assert.equal(failed[0]?.['registered'], 0, 'the line states that no tool is advertised');
-  assert.deepEqual(failed[0]?.['offered'], ['forget', 'necromancy'],
+  assert.deepEqual(failed[0]?.['offered'], ['forget', 'necromancy', 'history_search'],
     'the line names the inventory the mount tried to advertise');
   assert.equal(failed[0]?.['allOrNothing'], true);
   assert.match(String(failed[0]?.['message']), /refused forget/u);
@@ -363,4 +363,3 @@ test('a detached end whose release throws is logged, not left unhandled', async 
 });
 
 runSuite("test/tool-lifecycle.test.ts");
-

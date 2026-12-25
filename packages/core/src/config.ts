@@ -23,6 +23,24 @@ export interface ProtocolConfig {
   readonly dedupe?: DedupeConfig;
 }
 
+export interface ObservationCapConfig {
+  readonly enabled: boolean;
+  readonly capBytes: number;
+  readonly keepHeadLines: number;
+  readonly keepTailLines: number;
+  readonly minAgeSteps: number;
+  readonly minFreedBytes: number;
+}
+
+export const DEFAULT_OBSERVATION_CAP: ObservationCapConfig = Object.freeze({
+  enabled: true,
+  capBytes: 8 * 1024,
+  keepHeadLines: 20,
+  keepTailLines: 20,
+  minAgeSteps: 4,
+  minFreedBytes: 4096,
+});
+
 export interface DedupeConfig {
   readonly classes?: DedupeClasses;
 }
@@ -40,6 +58,7 @@ export interface RacoonsConfig {
   readonly freshZone: FreshZoneConfig;
   readonly sealMode: "append" | "replace";
   readonly protocol: ProtocolConfig;
+  readonly observationCap?: ObservationCapConfig;
   readonly floorBytes?: number;
   readonly pruneAskGrammar?: PrunePlanGrammar;
   readonly pruneAskScope?: PruneAskScope;
@@ -93,6 +112,7 @@ export const DEFAULT_CONFIG: RacoonsConfig = {
     minCutFreedBytes: 4096,
     enforcement: "apply",
   },
+  observationCap: DEFAULT_OBSERVATION_CAP,
 };
 
 export function validateConfig(config: unknown): string[] {
@@ -164,6 +184,22 @@ export function validateConfig(config: unknown): string[] {
       problems.push('protocol.enforcement must be "record-only" or "apply" when declared.');
     }
     checkDedupe(problems, protocol["dedupe"]);
+  }
+  const observationCap = config["observationCap"];
+  if (observationCap !== undefined) {
+    if (!isRecord(observationCap)) {
+      problems.push("observationCap must be an object.");
+    } else {
+      for (const key of ["capBytes", "minFreedBytes"] as const) {
+        checkPositiveCount(problems, `observationCap.${key}`, observationCap[key]);
+      }
+      for (const key of ["keepHeadLines", "keepTailLines", "minAgeSteps"] as const) {
+        checkCount(problems, `observationCap.${key}`, observationCap[key], false);
+      }
+      if (typeof observationCap["enabled"] !== "boolean") {
+        problems.push("observationCap.enabled must be a boolean.");
+      }
+    }
   }
   return problems;
 }

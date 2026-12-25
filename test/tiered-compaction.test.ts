@@ -2,6 +2,9 @@
  * Orchestration tests for tiered compaction (T1 -> T2 -> T3 -> T1) through the
  * live `createRacoonsMount` seam, config validation, and durable round-store
  * persistence.
+ *
+ * These cases pin the ladder's own bookkeeping, so each mount turns the
+ * step-level observation mask off; the mask has its own cases.
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -279,9 +282,11 @@ test('a pass-armed tier 2 waits for the host hijack and is written there', async
   let hostReading = 50_000;
   let hostThreshold = 134_464;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
+
 
     // 200,000 window on the 45%/70% fixture: the bar is 100,000, the fold's line
     // 90,001 and the stop line 140,000. The tier-3 share is moved to 90% (line
@@ -413,6 +418,7 @@ test('a fallback hijack reading with no billed row keeps the local tag', async (
   };
   const sessionId = 'sess-splice-scale-local';
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -465,6 +471,7 @@ test('a stale billed row does not suppress the fallback probe reading', async ()
     context: { contextWindow: 200_000 }, defaultMaxTokens: 0,
   });
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneThresholdTokens: 100_000,
@@ -556,6 +563,7 @@ test('a thrown host probe is journaled on the boundary even when no hijack runs'
   kit.llm.resolveModelInfo = async () => { throw new Error('no model info'); };
   let probeCalls = 0;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 400_000,
     pruneThresholdTokens: 100_000,
@@ -625,6 +633,7 @@ test('a probe-raised observation is labeled by its probe source', async () => {
   const records: RacoonsJournalRecord[] = [];
   const kit = tierLlm('keepall');
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 400_000,
     pruneThresholdTokens: 100_000,
@@ -685,6 +694,7 @@ test('an odd window still draws an integer next-fire line', async () => {
   const records: RacoonsJournalRecord[] = [];
   const kit = tierLlm('keepall');
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 333_333,
     pruneAskGrammar: '3option',
@@ -721,6 +731,7 @@ test('a DSH cold boundary consumes a below-bar first reading as its baseline', a
     context: { contextWindow: 400_000 }, defaultMaxTokens: 0,
   });
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 400_000,
     pruneThresholdTokens: 100_000,
@@ -817,6 +828,7 @@ test('a completed pass drops its pre-pass billed row so the next boundary baseli
       },
     };
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneAskGrammar: '3option',
@@ -896,6 +908,7 @@ test('an automatic fold below the tier-3 line stays settled when the host readin
       },
     };
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       // A four-turn tail leaves little foldable content, so the dry fold
@@ -990,6 +1003,7 @@ test('a refused replacement names the landed summary row in the skip line', asyn
   const root = mkdtempSync(join(tmpdir(), 'cremator-tiered-orphan-'));
   const records: RacoonsJournalRecord[] = [];
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -1054,6 +1068,7 @@ test('the chain uses the host reading after each tier', async () => {
   const kit = tierLlm('keepall');
   let probeCalls = 0;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -1117,6 +1132,7 @@ test('a post-fold harness reading over the tier-3 line runs tier 3 inside the hi
   const kit = tierLlm('keepall');
   let probeCalls = 0;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -1178,6 +1194,7 @@ test('an undetectable hijack point journals once and leaves the host to compact'
   const records: RacoonsJournalRecord[] = [];
   const kit = tierLlm('keepall');
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -1287,6 +1304,7 @@ async function hijackT3ThroughMount(options: {
   let hijackStep = false;
   let firstHijackProbe = -1;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: options.root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -1442,6 +1460,7 @@ test('single-tier opt-out (tieredCompaction false or { enabled: false }) preserv
     const root = mkdtempSync(join(tmpdir(), 'cremator-single-tier-'));
     const records: RacoonsJournalRecord[] = [];
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -1505,6 +1524,7 @@ test('policy enabled:false gates automatic T1/T2/T3 while the manual pass still 
   const root = mkdtempSync(join(tmpdir(), 'cremator-policy-off-'));
   const records: RacoonsJournalRecord[] = [];
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -1554,6 +1574,7 @@ test('a model switch recomputes a ratio bar against the new window', async () =>
     },
   };
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: null,
     tieredCompaction: HISTORIC_TIERED,
@@ -1601,6 +1622,7 @@ test('a stored absolute bar arms the latch but is unread without a window',
     const root = mkdtempSync(join(tmpdir(), 'cremator-policy-bar-no-window-'));
     const records: RacoonsJournalRecord[] = [];
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: null,
       tieredCompaction: false,
@@ -1649,6 +1671,7 @@ test('a T1 fire is on disk before the pass, so a restart does not fire it again'
     const root = mkdtempSync(join(tmpdir(), 'cremator-tiered-t1-save-'));
     const records: RacoonsJournalRecord[] = [];
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       tieredCompaction: HISTORIC_TIERED,
@@ -1726,6 +1749,7 @@ test('a below-bar excursion is on disk, so a restart fires the next crossing',
     };
     // 60,000 is a historical fixture bar, not the tiered default (100,000).
     const configFor = (root: string) => resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 60_000,
@@ -1859,6 +1883,7 @@ test('a resumed host-scale latch holds its queued tier 2 for the host row',
           readonly reason?: string })
       : ReturnType<typeof createRacoonsMount> => {
       const config = resolvePluginConfig({
+    observationCap: false,
         crematorStorageRoot: root,
         contextWindowTokens: 200_000,
         tieredCompaction: { ...HISTORIC_TIERED, keepReasoningTurns: 4 },
@@ -1949,6 +1974,7 @@ test('the hijack runs a forced tier-1 pass first and folds on its post-pass read
     let firstHijackProbe = -1;
     let preHijackReading = 50_000;
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneAskGrammar: '3option',
@@ -2035,6 +2061,7 @@ test('a `/cremate` marker step never runs the queued tier 2', async () => {
   let firstHijackProbe = -1;
   let preHijackReading = 50_000;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -2119,6 +2146,7 @@ test('a forced tier-1 pass precedes the fold, then the folded surface decides ti
     let firstHijackProbe = -1;
     let preHijackReading = 50_000;
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneAskGrammar: '3option',
@@ -2204,6 +2232,7 @@ test('a failed forced tier-1 pass leaves the hijack on the unpruned surface with
     let firstHijackProbe = -1;
     let preHijackReading = 50_000;
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneAskGrammar: '3option',
@@ -2293,6 +2322,7 @@ test('a boundary under the host point runs no chain', async () => {
   const kit = tierLlm('keepall');
   let probeCalls = 0;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -2352,6 +2382,7 @@ test('T1 alone reaches 45% or less: no fold row, no T3, queue stays armed', asyn
   let firstHijackProbe = -1;
   let preHijackReading = 50_000;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -2607,6 +2638,7 @@ test('a crash after the tier-3 rows land cannot re-hijack or pay again',
       },
     };
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneAskGrammar: '3option',
@@ -2850,6 +2882,7 @@ test('sameTriggerState tells a latch written at the other scale', () => {
 function lockTestMount(root: string, records: RacoonsJournalRecord[], probing:
   { high: boolean; reading: number }, probeCalls: { count: number }): ReturnType<typeof createRacoonsMount> {
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     tieredCompaction: HISTORIC_TIERED,
@@ -2915,6 +2948,7 @@ function prunerTestMount(root: string, records: RacoonsJournalRecord[],
   pruned: string[], remeasured: number,
   phase: { hijack: boolean; calls: number; reading: number }): ReturnType<typeof createRacoonsMount> {
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -3006,6 +3040,7 @@ test('a host pruner published after the mount is used at the hijack', async () =
     const phase = { hijack: false, calls: 0, reading: 50_000 };
   let published: DshToolResultPruner | undefined;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -3066,6 +3101,7 @@ test('the host point runs the ladder before ordinary tier-1 growth reaches its t
     // moves the answer to the point.
     let hostReading = 40_000;
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -3178,6 +3214,7 @@ test('a first host row at the 134,464 point fires tier 1 and the point writes th
     let probeCalls = 0;
     let hostReading = 50_000;
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -3293,6 +3330,7 @@ test('a header maxTokens overrides the model default at a configured window',
       return { context: { contextWindow: 200_000 }, defaultMaxTokens: 8_192 };
     };
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -3369,6 +3407,7 @@ test('at a configured window the open, the step and the probe share one ask for 
       });
     };
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -3432,6 +3471,7 @@ test('a model switch re-resolves the default once and recomputes the cap',
       return { context: { contextWindow: 200_000 }, defaultMaxTokens: currentDefault };
     };
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -3659,6 +3699,7 @@ test('a landed tier 2 fold carries its exact raw byte sums', async () => {
    };
   let hostReading = 50_000;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneAskGrammar: '3option',
@@ -3763,6 +3804,7 @@ test('a refused tier 2 fold adds nothing and a landed tier 3 keeps separate sums
   let hostReading = 50_000;
    let hostThreshold = 100_000;
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
      pruneAskGrammar: '3option',
@@ -3879,6 +3921,7 @@ test('a provider-error resume does not re-fire the applied cap', async () => {
   let hostReading = 135_464; // +1,000 over the baseline, no local usage row
   const mount = createRacoonsMount({
     config: resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 100_000,
@@ -3934,6 +3977,7 @@ test('provider billing does not re-base a local baseline', async () => {
   const root = mkdtempSync(join(tmpdir(), 'cremator-tiered-rebase-up-'));
   const records: RacoonsJournalRecord[] = [];
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     tieredCompaction: HISTORIC_TIERED,
@@ -3980,6 +4024,7 @@ test('an exact-on-line growth point moves one token over the tier line',
   { timeout: 15_000 }, async () => {
     const root = mkdtempSync(join(tmpdir(), 'cremator-exact-line-growth-'));
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 40_000,
@@ -4035,6 +4080,7 @@ test('a single-tier latch draws no tier-line target',
   { timeout: 15_000 }, async () => {
     const root = mkdtempSync(join(tmpdir(), 'cremator-single-tier-line-'));
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       pruneThresholdTokens: 40_000,
@@ -4087,6 +4133,7 @@ test('the popover view says when the window is not known and names the default w
     }),
   };
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: null,
     tieredCompaction: HISTORIC_TIERED,
@@ -4122,6 +4169,7 @@ test('the popover view says when the window is not known and names the default w
     // default, and a default window is never drawn as being in force.
     const configuredRoot = mkdtempSync(join(tmpdir(), 'cremator-view-window-configured-'));
     const configuredConfig = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: configuredRoot,
       contextWindowTokens: 400_000,
       tieredCompaction: HISTORIC_TIERED,
@@ -4160,6 +4208,7 @@ test('a changed window reaches a live latch and re-arms it', async () => {
   const root = mkdtempSync(join(tmpdir(), 'cremator-window-adopt-'));
   const records: RacoonsJournalRecord[] = [];
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 400_000,
     pruneThresholdTokens: 100_000,
@@ -4217,6 +4266,7 @@ test('a cleared window reaches a live latch and takes the host\'s answer',
     const root = mkdtempSync(join(tmpdir(), 'cremator-window-adopt-clear-'));
     const records: RacoonsJournalRecord[] = [];
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 400_000,
       pruneThresholdTokens: 100_000,
@@ -4273,6 +4323,7 @@ test('a cleared window with no model-info seam leaves the entry windowless',
     const root = mkdtempSync(join(tmpdir(), 'cremator-window-adopt-clear-noseam-'));
     const records: RacoonsJournalRecord[] = [];
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 400_000,
       pruneThresholdTokens: 100_000,
@@ -4314,6 +4365,7 @@ test('a cleared window with no model-info seam leaves the entry windowless',
 test('the popover reads the latch verdict, not the compaction option', async () => {
   const root = mkdtempSync(join(tmpdir(), 'cremator-verdict-option-'));
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 500_000,
     pruneThresholdTokens: 60_000,
@@ -4361,6 +4413,7 @@ test('the popover reads the latch verdict, not the compaction option', async () 
 test('the dock draws the host point the boundary handed the latch', async () => {
   const root = mkdtempSync(join(tmpdir(), 'cremator-host-point-view-'));
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: 200_000,
     pruneThresholdTokens: 100_000,
@@ -4404,6 +4457,7 @@ test('a prior decision row still reads and changes no decision',
     const root = mkdtempSync(join(tmpdir(), 'cremator-tiered-pre0129-'));
     const records: RacoonsJournalRecord[] = [];
     const config = resolvePluginConfig({
+    observationCap: false,
       crematorStorageRoot: root,
       contextWindowTokens: 200_000,
       tieredCompaction: HISTORIC_TIERED,
@@ -4468,6 +4522,7 @@ test('a changed host answer for one pair reaches every running session', async (
     },
   };
   const config = resolvePluginConfig({
+    observationCap: false,
     crematorStorageRoot: root,
     contextWindowTokens: null,
     pruneThresholdTokens: 100_000,

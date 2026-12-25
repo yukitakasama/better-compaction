@@ -58,22 +58,58 @@ export const DSH_TOOL_SPECS: readonly ToolSpec[] = Object.freeze([
       },
       additionalProperties: true,
     } },
+  { name: 'history_search',
+    description: 'searches the archive of removed content by words; returns matching recall ids, '
+      + 'byte ranges, snippets and sha256. Use necromancy to restore exact bytes.',
+    parameters: {
+      type: 'object',
+      properties: {
+        queries: { type: 'array', items: { type: 'string' },
+          description: 'one or more search phrases' },
+        k: { type: 'integer', minimum: 1, maximum: 20,
+          description: 'how many hits to keep, at most 20' },
+      },
+      required: ['queries'], additionalProperties: false,
+    } },
 ]);
 
 export interface DshToolRegistration {
   readonly spec: ToolSpec;
   execute(args: unknown, context?: unknown):
-    Promise<DshRecallOutput | DshRecallMissing | DshForgetValue>;
+    Promise<DshRecallOutput | DshRecallMissing | DshForgetValue | DshHistorySearchOutput>;
 }
 
 export interface DshToolHost {
   register(tool: DshToolRegistration): () => void;
 }
 
+export interface DshArchiveSearchHit {
+  readonly recallId: string;
+  readonly path: string;
+  readonly nodeId: string;
+  readonly ranges: readonly { readonly startByte: number; readonly endByteExclusive: number }[];
+  readonly snippet: string;
+  readonly sha: string;
+  readonly score: number;
+}
+
+export interface DshHistorySearchOutput {
+  readonly queries: readonly string[];
+  readonly hits: readonly DshArchiveSearchHit[];
+  readonly note?: string;
+}
+
+export interface DshArchiveSearchRequest {
+  readonly queries: readonly string[];
+  readonly k: number;
+}
+
 export interface DshToolSources {
   readonly recall: (id: RecallId, context?: unknown) => Promise<RecallRecord>;
   readonly covering?: (id: RecallId, context?: unknown) => DshRecallCovering | null;
   readonly forget?: (request: ForgetRequest, context?: unknown) => Promise<DshForgetValue>;
+  readonly archiveSearch?: (request: DshArchiveSearchRequest, context?: unknown) =>
+    Promise<DshHistorySearchOutput>;
 }
 
 export interface DshRecallPart {
@@ -165,12 +201,45 @@ export function createDshTools(sources: DshToolSources): readonly DshToolRegistr
   if (forget !== undefined && forgetSpec === undefined) {
     throw new Error('The forget spec left the inventory');
   }
+  const archiveSearch = sources.archiveSearch;
+  const archiveSpec = DSH_TOOL_SPECS.find(spec => spec.name === 'history_search');
+  if (archiveSearch !== undefined && archiveSpec === undefined) {
+    throw new Error('The history search spec left the inventory');
+  }
   return [
     ...(forget === undefined || forgetSpec === undefined ? [] : [{ spec: forgetSpec,
       execute: async (args: unknown, context?: unknown): Promise<DshForgetValue> =>
         forget(readForgetArgs(args), context) }]),
     createDshRecallTool(sources),
+    ...(archiveSearch === undefined || archiveSpec === undefined ? [] : [{ spec: archiveSpec,
+      execute: async (args: unknown, context?: unknown): Promise<DshHistorySearchOutput> => {
+        const request = readHistorySearchArgs(args);
+        try {
+          return await archiveSearch(request, context);
+        } catch (error) {
+          return { queries: request.queries, hits: [],
+            note: error instanceof Error ? error.message : String(error) };
+        }
+      } }]),
   ];
+}
+
+function readHistorySearchArgs(args: unknown): DshArchiveSearchRequest {
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) {
+    throw new Error('history_search expects an object with queries');
+  }
+  const fields = args as Record<string, unknown>;
+  const raw = fields['queries'];
+  const listed = typeof raw === 'string' ? [raw] : Array.isArray(raw) ? raw : [];
+  const queries = listed.filter((query): query is string =>
+    typeof query === 'string' && query.trim() !== '');
+  if (queries.length === 0) {
+    throw new Error('history_search expects one or more non-empty queries');
+  }
+  const stated = fields['k'];
+  const k = typeof stated === 'number' && Number.isSafeInteger(stated) && stated > 0
+    ? Math.min(stated, 20) : 8;
+  return { queries, k };
 }
 
 function unregisterAll(undo: (() => void)[]): void {

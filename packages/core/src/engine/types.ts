@@ -44,7 +44,7 @@ export interface Disposable {
 }
 
 export interface ToolSpec {
-  readonly name: 'forget' | 'necromancy';
+  readonly name: 'forget' | 'necromancy' | 'history_search';
   readonly description: string;
   readonly parameters: Readonly<Record<string, unknown>>;
 }

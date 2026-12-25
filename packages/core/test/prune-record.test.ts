@@ -100,7 +100,10 @@ interface RecordCase {
   readonly check: (a: At, record: PruneRecordedFields) => void;
 }
 
-const ZERO_L1 = { "stale-exact-reread": 0, "closed-episode": 0, "byte-identical-duplicates": 0 } as const;
+const ZERO_L1 = {
+  "stale-exact-reread": 0, "closed-episode": 0, "byte-identical-duplicates": 0,
+  "oversized-observation": 0,
+} as const;
 
 function recordCases(): readonly RecordCase[] {
   const askedPlan = planOf(nodes());
@@ -118,6 +121,7 @@ function recordCases(): readonly RecordCase[] {
           round: 3,
           l1RemovalCount: {
             "stale-exact-reread": 0, "closed-episode": 0, "byte-identical-duplicates": 0,
+            "oversized-observation": 0,
           },
           dedupeCount: {
             "superseded-by-reread": 0, "call-echo": 0, "launch-receipt": 0, "harness-copy": 0,
@@ -149,7 +153,8 @@ function recordCases(): readonly RecordCase[] {
       check: (a, record) => {
         a.eq(askedPlan.l1.removals.length, 1, "an L1 proof exists and is counted");
         a.deep(record.l1RemovalCount,
-          { "stale-exact-reread": 1, "closed-episode": 0, "byte-identical-duplicates": 0 },
+          { "stale-exact-reread": 1, "closed-episode": 0, "byte-identical-duplicates": 0,
+            "oversized-observation": 0 },
           "the L1 count");
         a.deep(record.l2RemovalCount, { keeplines: 0, forgetall: 0, forgetlines: 0 },
           "nothing was asked, so no action was counted");
@@ -259,4 +264,3 @@ test("a withheld verdict is counted as neither a removal nor a refusal", () => {
 });
 
 runSuite("packages/core/test/prune-record.test.ts");
-

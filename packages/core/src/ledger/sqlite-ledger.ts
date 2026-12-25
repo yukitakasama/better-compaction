@@ -19,6 +19,10 @@ import { appendEvent, decodeEntry } from "./event-store.js";
 import { readRecall } from "./recall.js";
 import { exportSession } from "./export-file.js";
 import { commitArchive, publishArchiveBlobs, verifyArchive } from "./rehydrate.js";
+import type { ArchiveSearchHit, ArchiveSearchRequest } from "./search-index.js";
+import {
+  indexArchiveApplication, rebuildArchiveSearchIndex, searchArchiveRequest,
+} from "./search-index.js";
 
 export type { SqliteLedgerOptions } from "./types.js";
 
@@ -57,7 +61,7 @@ export class SqliteLedger implements Ledger {
       const data = await verifyApplication(application);
       await publishPreparation(data, this.#store);
       this.#assertOpen();
-      return this.#transaction(() => {
+      const intent = this.#transaction(() => {
         const previous = this.#db.prepare("SELECT * FROM applications WHERE intent_id = ?")
           .get(data.intent.intentId);
         const atMs = previous === undefined ? this.#clock.nowMs()
@@ -71,6 +75,12 @@ export class SqliteLedger implements Ledger {
         });
         return data.intent;
       });
+      try {
+        await indexArchiveApplication(this.#db, this.#store, intent.intentId);
+      } catch {
+        // The archive search index is derived data; a failed write is rebuilt on the next search.
+      }
+      return intent;
     } catch (error) { throw storageError(error, "Cannot prepare application"); }
   }
 
@@ -107,8 +117,21 @@ export class SqliteLedger implements Ledger {
       const verified = await verifyArchive(archive);
       await publishArchiveBlobs(verified.blobs, this.#store);
       this.#assertOpen();
-      return this.#transaction(() => commitArchive(this.#db, verified.document));
+      const outcome = this.#transaction(() => commitArchive(this.#db, verified.document));
+      try {
+        await rebuildArchiveSearchIndex(this.#db, this.#store, verified.document.sessionId);
+      } catch {
+        // The archive search index is derived data; it is rebuilt on the next search.
+      }
+      return outcome;
     } catch (error) { throw storageError(error, "Cannot hydrate the backup archive"); }
+  }
+
+  async searchArchives(request: ArchiveSearchRequest):
+    Promise<readonly ArchiveSearchHit[]> {
+    this.#assertOpen();
+    try { return await searchArchiveRequest(this.#db, this.#store, request); }
+    catch (error) { throw storageError(error, "Cannot search the archive"); }
   }
 
   async close(): Promise<void> {

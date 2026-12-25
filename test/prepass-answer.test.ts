@@ -72,6 +72,9 @@ async function prepassBoundaryCase(control: boolean): Promise<void> {
     estimateMessage: ESTIMATE_MESSAGE, llm: prepassResponseLlm(),
     config: {
       contextWindowTokens: 200_000,
+      // The case pins the ladder around a queued tier-2 hold, not the
+      // step-level observation mask.
+      observationCap: false,
       tieredCompaction: {
         keepReasoningTurns: 4, t2PostPassRatio: 0.45, tierLineRatio: 0.7,
       },
@@ -211,4 +214,3 @@ async function prepassBoundaryCase(control: boolean): Promise<void> {
 }
 
 runSuite("test/prepass-answer.test.ts");
-

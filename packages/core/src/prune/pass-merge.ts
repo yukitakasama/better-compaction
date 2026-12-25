@@ -13,13 +13,22 @@ import type { RemovalCancellation, RemovalClaim } from "./survivors.js";
 import type { Level1Proof, Level1Rule } from "./types.js";
 import { coversWholeResult, normalizeWireTwoVerdictAnswer } from "./two-verdict.js";
 
-export interface PruneL1Removal {
-  readonly unitId: UnitId;
-  readonly origin: "l1";
-  readonly action: "forgetall";
-  readonly rule: Level1Rule;
-  readonly proof: Level1Proof;
-}
+export type PruneL1Removal =
+  | {
+      readonly unitId: UnitId;
+      readonly origin: "l1";
+      readonly action: "forgetall";
+      readonly rule: Level1Rule;
+      readonly proof: Level1Proof;
+    }
+  | {
+      readonly unitId: UnitId;
+      readonly origin: "l1";
+      readonly action: "forgetlines";
+      readonly rule: Level1Rule;
+      readonly proof: Level1Proof;
+      readonly ranges: readonly KeptLineSpan[];
+    };
 
 export interface PruneDedupeRemoval {
   readonly unitId: UnitId;
@@ -100,6 +109,13 @@ export function mergePass(
   const normalized = normalizeAnswers(plan, verdicts, refusals);
   const removed = new Map<UnitId, PruneRemoval>();
   for (const removal of plan.l1.removals) {
+    if (removal.rule === "oversized-observation" && removal.action === "forgetlines") {
+      removed.set(removal.unitId, {
+        unitId: removal.unitId, origin: "l1", action: "forgetlines",
+        rule: removal.rule, proof: removal.proof, ranges: removal.ranges,
+      });
+      continue;
+    }
     removed.set(removal.unitId, {
       unitId: removal.unitId, origin: "l1", action: "forgetall",
       rule: removal.rule, proof: removal.proof,

@@ -486,7 +486,7 @@ test('a joined mount holds one tool registration and keeps it when the first hol
   try {
     await plugin.apply(first.ctx, {});
     await plugin.apply(second.ctx, {});
-    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'necromancy'],
+    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
       'the joined mount holds one copy of each tool');
     const rows = lines.filter(line => line['kind'] === 'tool-registration');
     assert.deepEqual(rows.map(row => row['reason']),
@@ -496,7 +496,7 @@ test('a joined mount holds one tool registration and keeps it when the first hol
       'no duplicate-registration failure reached the journal');
 
     await first.close();
-    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'necromancy'],
+    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
       "the first holder's unload took no tool from the remaining holder");
     const released = lines.filter(line => line['kind'] === 'tool-registration').at(-1);
     assert.equal(released?.['reason'], 'holder-released',
@@ -529,7 +529,7 @@ test('the delayed tools service registers once for two holders', async () => {
 
     first.openTools();
     second.openTools();
-    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'necromancy'],
+    assert.deepEqual([...registry.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
       'the delayed service carries one copy of each tool for both holders');
     const registered = lines.filter(line => line['kind'] === 'tool-registration'
       && line['status'] === 'registered');
@@ -547,4 +547,3 @@ test('the delayed tools service registers once for two holders', async () => {
 });
 
 runSuite("test/duplicate-mount.test.ts");
-

@@ -81,20 +81,36 @@ function hasNonBlankReasoning(message: Record<string, unknown> | null): boolean 
 function isPriorSummaryEvent(
   ev: Record<string, unknown>,
   message: Record<string, unknown> | null,
+  skipFoldCheckpoints: boolean,
 ): boolean {
   if (ev['type'] !== 'user/message') return false;
   const data = isRecord(ev['data']) ? ev['data'] : null;
   const dataSource = data !== null && isRecord(data['source']) ? data['source'] : null;
-  if (dataSource?.['kind'] === 'cremator-summary') return true;
   const msgSource = message !== null && isRecord(message['source']) ? message['source'] : null;
-  return msgSource?.['kind'] === 'cremator-summary';
+  return isCheckpointSource(dataSource, skipFoldCheckpoints)
+    || isCheckpointSource(msgSource, skipFoldCheckpoints);
+}
+
+function isCheckpointSource(
+  source: Record<string, unknown> | null,
+  skipFoldCheckpoints: boolean,
+): boolean {
+  if (source === null) return false;
+  const kind = source['kind'];
+  if (kind === 'cremator-summary') return true;
+  if (!skipFoldCheckpoints) return false;
+  if (kind === 'cremator-folded') return true;
+  return kind === 'compact-checkpoint'
+    && source['plugin'] === 'cremator' && source['form'] === 'fold';
 }
 
 export function planTieredCut(
   session: TieredCutSession,
   keepReasoningTurns: number,
   copyOriginBySeq?: ReadonlyMap<number, number>,
+  options: { readonly skipFoldCheckpoints?: boolean } = {},
 ): TieredCutPlan {
+  const skipFoldCheckpoints = options.skipFoldCheckpoints === true;
   const rawSurface = session.surface?.nodes ?? [];
   const surfaceSeqs: number[] = [];
   const nodes: CutNode[] = [];
@@ -128,7 +144,7 @@ export function planTieredCut(
       }
     }
 
-    const isPriorSummary = isPriorSummaryEvent(ev, message);
+    const isPriorSummary = isPriorSummaryEvent(ev, message, skipFoldCheckpoints);
     surfaceSeqs.push(seq);
     nodes.push({
       seq,

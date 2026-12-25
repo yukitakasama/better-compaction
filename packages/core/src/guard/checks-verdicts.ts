@@ -204,10 +204,16 @@ export function pruneVerdicts(input: PruneInput): VerdictBatch {
 }
 
 function toVerdict(removal: PruneL1Removal | PruneL2Removal, round: number): Verdict {
-  if (removal.action === "keeplines" || removal.action === "forgetlines") {
+  if (removal.action === "keeplines") {
     return {
-      unitId: removal.unitId, action: removal.action,
+      unitId: removal.unitId, action: "keeplines",
       ranges: removal.ranges, answeredInRound: removal.answeredInRound,
+    };
+  }
+  if (removal.action === "forgetlines") {
+    return {
+      unitId: removal.unitId, action: "forgetlines", ranges: removal.ranges,
+      answeredInRound: removal.origin === "l2" ? removal.answeredInRound : round,
     };
   }
   return removal.origin === "l2"

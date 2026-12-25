@@ -1,5 +1,5 @@
 
-import { renderFoldedContext } from '@cremator/core';
+import { renderFoldedContext, sha256Sync } from '@cremator/core';
 import type { FoldItem } from '@cremator/core';
 import { resolvedOriginSeq } from './rebuild-plan.js';
 import { isReceiptShapeText } from './receipt-shape.js';
@@ -609,8 +609,47 @@ export function foldTextOf(
       case 'action': action += 1; break;
     }
   }
+  const rendered = renderFoldedContext(items);
   return {
-    text: renderFoldedContext(items),
+    text: items.length === 0 ? rendered : withProvenance(rendered,
+      provenanceLineOf(session, shadowedSeqs)),
     counts: { reasoning, assistant, user, skill, folded, checkpoint, kept, action },
   };
+}
+
+/**
+ * The pointer a later reader needs to find the source this fold shadows: the
+ * host session archive, the seq span it covered, and the digest of its text.
+ */
+export function provenanceLineOf(
+  session: TieredFoldSession,
+  shadowedSeqs: readonly number[],
+): string {
+  const startSeq = shadowedSeqs[0] ?? 0;
+  const endSeq = shadowedSeqs[shadowedSeqs.length - 1] ?? 0;
+  const text = sourceDigestInput(session, shadowedSeqs);
+  const digest = sha256Sync(new TextEncoder().encode(text));
+  return `[fold-source] archive=transcript seqs=${String(startSeq)}-${String(endSeq)} `
+    + `nodes=${String(shadowedSeqs.length)} sha256=${digest}`;
+}
+
+function sourceDigestInput(
+  session: TieredFoldSession,
+  shadowedSeqs: readonly number[],
+): string {
+  const parts: string[] = [];
+  for (const seq of shadowedSeqs) {
+    const event = session.eventAt?.(seq);
+    if (!isRecord(event)) continue;
+    const message = messageOfEvent(session, event);
+    if (message === null) continue;
+    parts.push(textOfContent(message['content']));
+  }
+  return parts.join('\n');
+}
+
+function withProvenance(rendered: string, provenance: string): string {
+  const breakAt = rendered.indexOf('\n\n');
+  if (breakAt < 0) return `${rendered}\n\n${provenance}`;
+  return `${rendered.slice(0, breakAt)}\n\n${provenance}${rendered.slice(breakAt)}`;
 }

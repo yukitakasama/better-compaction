@@ -187,7 +187,7 @@ test('forget → receipt → recall → usage reconcile runs end to end on one s
     const original = session.log.find(event => event.type === 'tool/result'
       && event.surfaceOp === 'append');
     assert.ok(original !== undefined, 'the result is on the live surface');
-    assert.deepEqual([...wired.tools.keys()].sort(), ['forget', 'necromancy'],
+    assert.deepEqual([...wired.tools.keys()].sort(), ['forget', 'history_search', 'necromancy'],
       'the mount registers the whole inventory, whatever the session has stored');
 
     const answer = await tool(wired.tools, 'forget').execute({ path: 'big.txt' });
@@ -273,4 +273,3 @@ test('a refused forget stops the chain before any byte moves', async () => {
 });
 
 runSuite("test/core-completion.test.ts");
-

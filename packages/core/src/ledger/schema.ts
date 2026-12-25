@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { LedgerError } from "./types.js";
 import { storageError } from "./integrity.js";
 import { asRow } from "./rows.js";
+import { ARCHIVE_SEARCH_STATEMENTS } from "./search-index.js";
 
 export const SCHEMA_VERSION = 3;
 export const LEGACY_SCHEMA_VERSION = 1;
@@ -96,6 +97,7 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
     `CREATE TRIGGER IF NOT EXISTS ${table}_no_delete BEFORE DELETE ON ${table}
       BEGIN SELECT RAISE(ABORT, 'append-only trash ledger'); END`,
   ]),
+  ...ARCHIVE_SEARCH_STATEMENTS,
 ];
 
 function pragmaValue(db: DatabaseSync, pragma: string): number | null {

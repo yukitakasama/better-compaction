@@ -260,3 +260,28 @@ test('T2 fold keeps reasoning, an assistant plain-text reply, and its tool-call 
   assert.equal(fold.counts.assistant, 1);
   assert.equal(fold.counts.action, 1);
 });
+
+test('T2 fold names its source span and digest without changing the counts', () => {
+  const events = [
+    ev('user/message', { role: 'user', content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } }),
+    assistantCall('C1'),
+    dispatch('C1', 'C1:ptc:1', 'read', { file_path: 'a.ts' }),
+  ];
+  const fold = foldTextOf(sessionOf(events), [0, 1, 2]);
+  const match = /\[fold-source\] archive=transcript seqs=0-2 nodes=3 sha256=([0-9a-f]{64})/u
+    .exec(fold.text);
+  assert.ok(match !== null, `no fold source line: ${fold.text}`);
+  assert.equal(fold.counts.action, 1, 'provenance: action counts are unchanged');
+  assert.equal(fold.counts.user, 1, 'provenance: user counts are unchanged');
+  const again = foldTextOf(sessionOf(events), [0, 1, 2]);
+  assert.equal(again.text, fold.text, 'provenance: the same span gives the same line');
+  const other = foldTextOf(sessionOf([
+    ev('user/message', { role: 'user', content: [{ type: 'text', text: 'different' }],
+      source: { kind: 'user' } }),
+    assistantCall('C1'),
+    dispatch('C1', 'C1:ptc:1', 'read', { file_path: 'a.ts' }),
+  ]), [0, 1, 2]);
+  const otherMatch = /sha256=([0-9a-f]{64})/u.exec(other.text);
+  assert.ok(otherMatch !== null && otherMatch[1] !== match[1],
+    'provenance: a different source gives a different digest');
+});

@@ -2,15 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import {
-  CharHeuristicTokenMeter, DEFAULT_CONFIG, DEFAULT_FLOOR_BYTES, DEFAULT_TIERED_COMPACTION,
+  CharHeuristicTokenMeter, DEFAULT_CONFIG, DEFAULT_FLOOR_BYTES, DEFAULT_OBSERVATION_CAP,
+  DEFAULT_TIERED_COMPACTION,
   Meter, RacoonsEngine, UnitTracker,
   createDefaultRules, estimateContent, floorForModel, isTwoVerdictGrammar,
+  planLevel1Prune,
   sha256Sync,
 } from '@cremator/core';
 import type {
   AnchorMode, Clock, ContentEstimate, EngineResult,
   FreshZoneConfig, Ledger, MessageProvenance, ProtocolConfig,
-  PruneAskScope, PruneAskTurns, PrunePlanGrammar, RacoonsConfig, RecallId, RecallRecord,
+  ObservationCapConfig, PruneAskScope, PruneAskTurns, PrunePlanGrammar, RacoonsConfig,
+  RecallId, RecallRecord,
   RequestPrefix, Rule,
   SessionSnapshot, Thresholds, TieredCompactionConfig, ToolResultNode, UnitId, WireRequest,
   ApplyReceipt, EventId, IntentId, PruneWindowTriggerState,
@@ -152,6 +155,11 @@ export interface RacoonsProtocolConfig {
 export interface RacoonsPluginConfig {
   readonly capBytes?: number;
   readonly capHeadBytes?: number | null;
+  readonly observationCap?: boolean | Partial<ObservationCapConfig>;
+  readonly observationCapBarRatio?: number;
+  readonly observationCapCooldownSteps?: number;
+  readonly t1Decision?: 'auto' | 'local' | 'model';
+  readonly t1LocalTargetRatio?: number;
   readonly episodeNoNewPathSteps?: number | null;
   readonly sealMaxLatencyTurns?: 0 | 1;
   readonly barBytes?: number;
@@ -184,6 +192,11 @@ export interface ResolvedRacoonsConfig {
   readonly sealMaxLatencyTurns: 0 | 1;
   readonly barBytes: number;
   readonly minCutFreedBytes: number;
+  readonly observationCap: ObservationCapConfig;
+  readonly observationCapBarRatio: number;
+  readonly observationCapCooldownSteps: number;
+  readonly t1Decision: 'auto' | 'local' | 'model';
+  readonly t1LocalTargetRatio: number;
   readonly enforcement: RacoonsEnforcement;
   readonly recordName: string;
   readonly anchors: AnchorMode;
@@ -503,6 +516,8 @@ export interface RacoonsSessionEntry {
   readonly publications: unknown[];
   host: DshMountSession | null;
   pruneRounds: number;
+  localMaskRounds: number;
+  lastLocalMaskStep: number | null;
   readonly pruneTrigger: PruneWindowTrigger;
   windowTokens: number | null;
   windowFallbackJournaled?: boolean;
@@ -816,6 +831,17 @@ export function resolvePluginConfig(raw: RacoonsPluginConfig | undefined,
     prunePrefetchWaitMs = rawPrefetchWaitMs;
   }
   const minCutFreedBytes = config.minCutFreedBytes ?? 4096;
+  const observationCap = resolveObservationCap(config.observationCap);
+  const observationCapBarRatio = resolveRatio('observationCapBarRatio',
+    config.observationCapBarRatio, 1);
+  const observationCapCooldownSteps = resolveStepCount('observationCapCooldownSteps',
+    config.observationCapCooldownSteps, 2);
+  const t1Decision = config.t1Decision ?? 'auto';
+  if (t1Decision !== 'auto' && t1Decision !== 'local' && t1Decision !== 'model') {
+    throw new Error('cremator: t1Decision must be "auto", "local" or "model"');
+  }
+  const t1LocalTargetRatio = resolveRatio('t1LocalTargetRatio',
+    config.t1LocalTargetRatio, 0.4);
   const enforcement: unknown = config.enforcement ?? nestedEnforcementOf(config) ?? 'apply';
   const recordName = config.recordName ?? 'racoons/negation';
   const anchors = config.anchors ?? 'off';
@@ -904,6 +930,8 @@ export function resolvePluginConfig(raw: RacoonsPluginConfig | undefined,
   return Object.freeze({
     episodeNoNewPathSteps, sealMaxLatencyTurns, barBytes,
     minCutFreedBytes, enforcement, recordName,
+    observationCap, observationCapBarRatio, observationCapCooldownSteps,
+    t1Decision, t1LocalTargetRatio,
     anchors, judgeTimeoutMs, crematorStorageRoot, contextWindowTokens,
     pruneThresholdTokens, nativeCompactionBackstop,
     windowlessT1BarTokens, windowlessEscalationTokens,
@@ -912,6 +940,56 @@ export function resolvePluginConfig(raw: RacoonsPluginConfig | undefined,
     prunePrefetch, prunePrefetchRatio, prunePrefetchWaitMs,
     tieredCompaction,
   });
+}
+
+function resolveObservationCap(
+  raw: boolean | Partial<ObservationCapConfig> | undefined,
+): ObservationCapConfig {
+  if (raw === undefined) return DEFAULT_OBSERVATION_CAP;
+  if (raw === true) return DEFAULT_OBSERVATION_CAP;
+  if (raw === false) return { ...DEFAULT_OBSERVATION_CAP, enabled: false };
+  if (!isRecord(raw)) {
+    throw new Error('cremator: observationCap must be a boolean or an object');
+  }
+  const enabled = raw['enabled'] ?? DEFAULT_OBSERVATION_CAP.enabled;
+  if (typeof enabled !== 'boolean') {
+    throw new Error('cremator: observationCap.enabled must be a boolean');
+  }
+  const pick = (key: keyof ObservationCapConfig): number => {
+    const value = raw[key];
+    if (value === undefined) return DEFAULT_OBSERVATION_CAP[key] as number;
+    if (!isCount(value)) {
+      throw new Error(`cremator: observationCap.${key} must be a non-negative safe integer`);
+    }
+    return value;
+  };
+  const capBytes = pick('capBytes');
+  const minFreedBytes = pick('minFreedBytes');
+  if (capBytes < 1 || minFreedBytes < 1) {
+    throw new Error('cremator: observationCap.capBytes and minFreedBytes must be positive');
+  }
+  return {
+    enabled, capBytes, minFreedBytes,
+    keepHeadLines: pick('keepHeadLines'),
+    keepTailLines: pick('keepTailLines'),
+    minAgeSteps: pick('minAgeSteps'),
+  };
+}
+
+function resolveRatio(name: string, value: unknown, fallback: number): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > 1) {
+    throw new Error(`cremator: ${name} must be a number in (0, 1]`);
+  }
+  return value;
+}
+
+function resolveStepCount(name: string, value: unknown, fallback: number): number {
+  if (value === undefined) return fallback;
+  if (!isCount(value)) {
+    throw new Error(`cremator: ${name} must be a non-negative safe integer`);
+  }
+  return value;
 }
 
 export function racoonsPluginConfigKeys(): readonly string[] {
@@ -986,6 +1064,7 @@ export function engineConfig(config: ResolvedRacoonsConfig, floorBytes?: number)
   };
   return { thresholds, freshZone, sealMode: 'append',
     protocol,
+    observationCap: config.observationCap,
     floorBytes: floorBytes ?? config.floorBytes ?? DEFAULT_FLOOR_BYTES,
     pruneAskGrammar: config.pruneAskGrammar,
     pruneAskScope: config.pruneAskScope,
@@ -2186,6 +2265,7 @@ const hijackLockJournaled = new Map<string, number>();
     }
     const entry: RacoonsSessionEntry = { sessionId, engine, adapter, port, ledger, ownedLedger,
       publications, host: host ?? null, pruneRounds: persistedRound,
+      localMaskRounds: 0, lastLocalMaskStep: null,
       prefetch: null, prefetchRetryAt: null, passOwner: null,
       pruneTrigger: new PruneWindowTrigger(config.contextWindowTokens,
         config.pruneThresholdTokens, config.tieredCompaction,
@@ -3283,6 +3363,70 @@ const hijackLockJournaled = new Map<string, number>();
     return (await runPrunePass(session, existing, signal)).outcome;
   }
 
+  async function runLocalMaskPass(session: DshMountSession, entry: RacoonsSessionEntry,
+    ordinals: { turn: number; step: number }, prefix: Parameters<typeof measureRequest>[2],
+    signal?: AbortSignal): Promise<{
+      readonly result: EngineResult | null;
+      readonly beforeReading: number;
+      readonly bar: number;
+    } | null> {
+    const cap = config.observationCap;
+    if (!cap.enabled) return null;
+    if (config.t1Decision === 'model') return null;
+    if (passRunning.has(session.id)) return null;
+    if (config.tieredCompaction !== null && hostCompactionLockOf(session) !== null) return null;
+    const bar = entry.pruneTrigger.barTokens;
+    if (bar === null || !Number.isFinite(bar) || bar <= 0) return null;
+    const threshold = Math.ceil(bar * config.observationCapBarRatio);
+    syncPass(entry, session);
+    const snapshot = await entry.port.snapshot();
+    const reading = measureRequest(entry, snapshot, prefix).totalTokens;
+    if (reading < threshold) return null;
+    const stepNow = snapshot.currentStepOrdinal;
+    if (entry.lastLocalMaskStep !== null
+      && stepNow - entry.lastLocalMaskStep < config.observationCapCooldownSteps) return null;
+    const units = new UnitTracker({ sessionId: entry.sessionId, barBytes: config.barBytes })
+      .units(snapshot);
+    const nodes = snapshot.nodes.filter((node): node is ToolResultNode =>
+      node.kind === 'tool-result');
+    const plan = planLevel1Prune({ units, nodes, episodes: [],
+      observationCap: { ...cap, currentStepOrdinal: stepNow } });
+    const removals = plan.removals
+      .filter((removal): removal is Extract<typeof removal, { rule: 'oversized-observation' }> =>
+        removal.rule === 'oversized-observation' && removal.action === 'forgetlines')
+      .map((removal) => ({ unitId: removal.unitId, origin: 'l1' as const,
+        action: 'forgetlines' as const, rule: removal.rule, proof: removal.proof,
+        ranges: removal.ranges }));
+    if (removals.length === 0) {
+      entry.lastLocalMaskStep = stepNow;
+      journal('local-mask-skipped', { sessionId: entry.sessionId,
+        turn: ordinals.turn, step: ordinals.step, reading, threshold, reason: 'no-candidates' });
+      return null;
+    }
+    entry.localMaskRounds += 1;
+    entry.lastLocalMaskStep = stepNow;
+    const round = entry.localMaskRounds;
+    const application = { removals, kept: plan.kept, refused: [], rejected: [],
+      cancellations: plan.cancellations };
+    const result = await applyPrunePass({ sessionId: entry.sessionId, engine: entry.engine,
+      application, round, windowTokens: entry.windowTokens, journal,
+      enforcement: config.enforcement,
+      revertHistory: entry.adapter.capabilities.revertHistory,
+      refusal: () => entry.port.refusal?.() ?? null });
+    if (result !== null && result.status === 'applied') {
+      collectSettledReceipt(entry, result.intentId);
+      cancelPrefetch(entry, 'local-mask');
+      entry.billedPromptTokens = null;
+      entry.lastAssistantOutputTokens = null;
+      markBaselinePendingAfterDrop(entry);
+    }
+    journal('local-mask', { sessionId: entry.sessionId, turn: ordinals.turn,
+      step: ordinals.step, reading, threshold, round,
+      candidates: removals.length, status: result?.status ?? 'none',
+      ...(result?.removedBytes === undefined ? {} : { removedBytes: result.removedBytes }) });
+    return { result, beforeReading: reading, bar };
+  }
+
   async function runPrunePass(session: DshMountSession,
     existing?: RacoonsSessionEntry, signal?: AbortSignal,
     cremateMessageId?: string, autoTieredT1?: boolean, heldByCaller?: boolean): Promise<{
@@ -3825,6 +3969,39 @@ async function runManualTier2(session: DshMountSession, entry: RacoonsSessionEnt
       entry.lastAssistantOutputTokens = null;
       markBaselinePendingAfterDrop(entry);
     }
+    if (cremateTier !== 't2' || cremateMessageId === undefined) {
+      try {
+        const masked = await runLocalMaskPass(session, entry, ordinals, prefix, signal);
+        if (masked !== null && masked.result !== null && masked.result.status === 'applied') {
+          try { flushAppends(session, entry, config, journal); }
+          catch (error) {
+            journal('append-publish-failed', { sessionId: entry.sessionId,
+              pending: entry.pendingAppends.length,
+              message: error instanceof Error ? error.message : String(error) });
+          }
+          const landed = takeAppendRequest(entry);
+          if (landed !== null) appendRequest = landed;
+          syncPass(entry, session);
+          const afterReading = measureRequest(entry, await entry.port.snapshot(), prefix).totalTokens;
+          if (masked.beforeReading >= masked.bar && afterReading < masked.bar) {
+            const resolvedLocally = afterReading <= masked.bar * config.t1LocalTargetRatio;
+            if (resolvedLocally) {
+              const ladderOn = config.tieredCompaction !== null && config.tieredCompaction.enabled;
+              if (ladderOn) entry.pruneTrigger.noteT1Completed();
+              else entry.pruneTrigger.notePassCompleted();
+            }
+            journal('t1-local-resolved', { sessionId: entry.sessionId, turn: ordinals.turn,
+              step: ordinals.step, before: masked.beforeReading, after: afterReading,
+              bar: masked.bar, target: masked.bar * config.t1LocalTargetRatio,
+              resolved: resolvedLocally, reason: resolvedLocally ? 'target-met' : 'below-bar' });
+          }
+        }
+      } catch (error) {
+        journal('prune-error', { sessionId: entry.sessionId, turn: ordinals.turn,
+          step: ordinals.step, source: 'local-mask',
+          message: error instanceof Error ? error.message : String(error) });
+      }
+    }
     const manualTier2Step = cremateTier === 't2' && cremateMessageId !== undefined;
     const tieredGateOff = config.tieredCompaction === null || manualTier2Step ? null
       : !entry.pruneTrigger.autoEnabled ? 'automatic-trigger-off'
@@ -4110,7 +4287,8 @@ async function runManualTier2(session: DshMountSession, entry: RacoonsSessionEnt
       estimate = measureRequest(entry, afterFold, prefix);
     } else if (!passRunningHere && !foldHoldsTierOne
       && !hostHijack && !prefetchApplied
-      && (pruneRequests.has(session.id) || crossed || pendingT1 || commandPrune)) {
+      && (pruneRequests.has(session.id) || crossed || pendingT1 || commandPrune)
+      && !(config.t1Decision === 'local' && !manualRequested && !commandPrune)) {
       prunePassRan = true;
       try {
         const pass = await runPrunePass(session, entry, signal, cremateMessageId, pendingT1);
@@ -4128,6 +4306,11 @@ async function runManualTier2(session: DshMountSession, entry: RacoonsSessionEnt
         journal('prune-error', { sessionId: entry.sessionId,
           message: error instanceof Error ? error.message : String(error) });
       }
+    } else if (config.t1Decision === 'local' && !manualRequested && !commandPrune
+      && (crossed || pendingT1)) {
+      journal('t1-local-resolved', { sessionId: entry.sessionId, turn: ordinals.turn,
+        step: ordinals.step, reason: 'local-only', reading: estimate.totalTokens,
+        threshold: entry.pruneTrigger.threshold });
     } else if (passRunningHere && pendingCommand !== undefined) {
       cancelCremate(session.id, pendingCommand.messageId,
         'a cremation pass is already running', 'busy');
@@ -4982,7 +5165,7 @@ function liveSessionCount(ctx: DshMountContext, mount: RacoonsMount): number {
 }
 
 function resolveLiveEntry(mount: RacoonsMount, ctx: DshMountContext,
-  context: unknown, tool: 'forget' | 'recall'): RacoonsSessionEntry {
+  context: unknown, tool: 'forget' | 'recall' | 'history_search'): RacoonsSessionEntry {
   const namedId = sessionIdFromContext(context);
   if (namedId !== undefined) {
     const entry = mount.sessions.get(namedId);

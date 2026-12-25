@@ -148,7 +148,7 @@ test('the recall tool is in the list with no stored copy, and no notice offers i
   const lines: JournalLine[] = [];
   const rig = await mountWithTools(join(dir, 'storage'), lines);
   try {
-    assert.deepEqual([...rig.tools.keys()], ['forget', 'necromancy'],
+    assert.deepEqual([...rig.tools.keys()], ['forget', 'necromancy', 'history_search'],
       'a fresh mount offers the whole inventory');
     await rig.boundary(fakeSession('session-fresh'), 1);
     assert.equal(rig.tools.has('necromancy'), true,
@@ -161,7 +161,7 @@ test('the recall tool is in the list with no stored copy, and no notice offers i
       'a call with nothing stored answers the one line and does not throw');
     const registration = lines.filter(line => line.kind === 'tool-registration');
     assert.equal(registration.length, 1, 'the inventory is offered once, at mount');
-    assert.deepEqual(registration[0]?.['offered'], ['forget', 'necromancy'],
+    assert.deepEqual(registration[0]?.['offered'], ['forget', 'necromancy', 'history_search'],
       'the notice names the whole inventory');
     assert.equal(registration[0]?.['withheld'], undefined,
       'no notice withholds or offers a recall');
@@ -179,7 +179,7 @@ test('no boundary adds a tool, and no notice names a stored copy', async () => {
     const session = fakeSession('session-two-boundaries');
     await rig.boundary(session, 1);
     await rig.boundary(session, 2);
-    assert.deepEqual([...rig.tools.keys()], ['forget', 'necromancy'],
+    assert.deepEqual([...rig.tools.keys()], ['forget', 'necromancy', 'history_search'],
       'the list is identical at every boundary');
     assert.equal(lines.filter(line => line.kind === 'tool-registration').length, 1,
       'no late registration line: the tool was never withheld');
@@ -192,4 +192,3 @@ test('no boundary adds a tool, and no notice names a stored copy', async () => {
 });
 
 runSuite("test/recall-gate.test.ts");
-

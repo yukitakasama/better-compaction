@@ -852,7 +852,8 @@ const RECALL_ROWS: readonly {
       disposable.dispose();
       disposable.dispose();
       assert.deepEqual(undone, ['necromancy'], at('disposal is idempotent'));
-      assert.deepEqual(DSH_TOOL_SPECS.map(spec => spec.name), ['forget', 'necromancy'],
+      assert.deepEqual(DSH_TOOL_SPECS.map(spec => spec.name),
+        ['forget', 'necromancy', 'history_search'],
         at('the declared inventory keeps both names'));
       for (const spec of DSH_TOOL_SPECS) {
         assert.equal(spec.parameters['type'], 'object',
@@ -877,10 +878,10 @@ const RECALL_ROWS: readonly {
 
       assert.throws(() => disposable.dispose(), error => error === cleanupError,
         at('the first cleanup failure remains visible'));
-      assert.deepEqual(undone, ['necromancy', 'forget'],
+      assert.deepEqual(undone, ['history_search', 'necromancy', 'forget'],
         at('cleanup continues in reverse registration order after a throw'));
       disposable.dispose();
-      assert.deepEqual(undone, ['necromancy', 'forget'],
+      assert.deepEqual(undone, ['history_search', 'necromancy', 'forget'],
         at('disposal remains idempotent after a cleanup failure'));
     },
   },
@@ -1037,4 +1038,3 @@ test('bytes leave by keeplines and return by recall, whole or part by part', asy
 });
 
 runSuite("test/revert.test.ts");
-

@@ -174,7 +174,8 @@ export function quoteT2Fold(input: {
   const { session, tiered, turn, step, copyOriginBySeq, keptNodeIds, estimateMessage, signal }
     = input;
   const capturedSurface = [...(session.surface?.nodes ?? [])];
-  const cut = planTieredCut(session, tiered.keepReasoningTurns, copyOriginBySeq);
+  const cut = planTieredCut(session, tiered.keepReasoningTurns, copyOriginBySeq,
+    { skipFoldCheckpoints: true });
   if (!cut.ok) return { ok: false, reason: cut.reason };
 
   const { text, counts } = foldTextOf(session, cut.shadowedSeqs, copyOriginBySeq, keptNodeIds,
@@ -311,7 +312,8 @@ async function applyFold(input: ApplyT2FoldInput, finishInput?: SpliceFinishInpu
   const sessionId = entry.sessionId;
   const capturedSurface = [...(session.surface?.nodes ?? [])];
 
-  const cut = planTieredCut(session, tiered.keepReasoningTurns, entry.copyOriginBySeq);
+  const cut = planTieredCut(session, tiered.keepReasoningTurns, entry.copyOriginBySeq,
+    { skipFoldCheckpoints: true });
   if (!cut.ok) {
     journal('t2-fold-skipped', { sessionId, turn, step, tier: 't2', reason: cut.reason });
     return { applied: false };

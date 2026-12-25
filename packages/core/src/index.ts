@@ -23,6 +23,8 @@ export type {
 export {
   DEFAULT_CONFIG, DEFAULT_FLOOR_BYTES, FLOOR_BYTES_BY_MODEL, floorForModel, validateConfig,
 } from './config.js';
+export type { ObservationCapConfig } from './config.js';
+export { DEFAULT_OBSERVATION_CAP } from './config.js';
 
 export {
   toBytes, fromBytes, equalBytes, concatBytes, sliceBytes,
@@ -93,6 +95,13 @@ export type {
   ArchiveTableName, ArchiveTableSpec, ArchiveRow, ArchiveBlob, LedgerArchiveDocument,
 } from './ledger/export-file.js';
 export { ARCHIVE_KIND, ARCHIVE_VERSION, ARCHIVE_TABLES, parseArchiveDocument } from './ledger/export-file.js';
+export type {
+  ArchiveSearchRange, ArchiveSearchHit, ArchiveSearchQuery, ArchiveSearchRequest,
+} from './ledger/search-index.js';
+export {
+  ARCHIVE_DOCS, ARCHIVE_TERMS, ARCHIVE_SEARCH_STATEMENTS, archiveTerms, ensureArchiveSearchSchema,
+  indexArchiveApplication, rebuildArchiveSearchIndex, searchArchive, searchArchiveRequest,
+} from './ledger/search-index.js';
 
 export type { UnitSpan, UnitSegmenter, ProcessingUnit, UnitKind } from './units/types.js';
 export { UNIT_KINDS } from './units/types.js';
@@ -146,9 +155,11 @@ export { revertBytes } from './guard/application.js';
 export type {
   Level1Rule, StaleExactRereadProof, ClosedEpisodeProof,
   ByteIdenticalDuplicatesProof, Level1Proof, Level1Removal, Level1PrunePlan,
-  Level1PruneInput,
+  Level1PruneInput, OversizedObservationProof, ObservationCapOptions,
 } from './prune/types.js';
 export { LEVEL1_RULES, planLevel1Prune } from './prune/level1.js';
+export { planOversizedObservations } from './prune/level1-families.js';
+export type { LocatedUnit } from './prune/level1-families.js';
 
 export {
   DEFAULT_TIERED_COMPACTION, PruneWindowTrigger, effectiveTierLineOf, postPassStopThresholdOf,

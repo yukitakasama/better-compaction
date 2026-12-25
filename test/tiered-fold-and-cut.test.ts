@@ -216,6 +216,40 @@ describe('planTieredCut', () => {
     assert.deepEqual(plan.prefixSeqs, [0, 1, 2, 3, 4, 5]);
   });
 
+  it('folds only after the last fold checkpoint when asked to keep it stable', () => {
+    const events = new Map<number, FakeEvent>([
+      [0, sysEv(0)],
+      [1, userEv(1, 'prior T3 summary', 'cremator-summary')],
+      [2, {
+        seq: 2, type: 'user/message',
+        data: {
+          id: 'fold-2', role: 'user',
+          content: [{ type: 'text', text: '[cremator-folded v1] earlier context' }],
+          source: { kind: 'compact-checkpoint', compactionId: 'c-2',
+            plugin: 'cremator', form: 'fold' },
+        },
+      }],
+      [3, userEv(3, 'fresh user turn')],
+      [4, assistantEv(4, [{ type: 'reasoning', text: 'r1' }, { type: 'text', text: 'a1' }])],
+      [5, userEv(5, 'next user turn')],
+      [6, assistantEv(6, [{ type: 'reasoning', text: 'r2' }, { type: 'text', text: 'a2' }])],
+    ]);
+    const session = makeSession(events, [0, 1, 2, 3, 4, 5, 6]);
+    const stable = planTieredCut(session, 1, undefined, { skipFoldCheckpoints: true });
+    assert.equal(stable.ok, true);
+    if (!stable.ok) return;
+    assert.equal(stable.startIdx, 3, 'cut: the prior fold checkpoint stays on the surface');
+    assert.equal(stable.priorSummaryCount, 2, 'cut: the prior fold checkpoint counts as a summary');
+    assert.deepEqual(stable.shadowedSeqs, [3, 4, 5],
+      'cut: only turns after the last checkpoint are shadowed');
+    const legacy = planTieredCut(session, 1);
+    assert.equal(legacy.ok, true);
+    if (!legacy.ok) return;
+    assert.equal(legacy.priorSummaryCount, 1, 'cut: without the option only the T3 summary is a prefix');
+    assert.ok(legacy.shadowedSeqs.includes(2),
+      'cut: without the option the fold checkpoint can be folded again');
+  });
+
   it('walks back past trailing developer/message control nodes before cut', () => {
     const events = new Map<number, FakeEvent>([
       [0, sysEv(0)],

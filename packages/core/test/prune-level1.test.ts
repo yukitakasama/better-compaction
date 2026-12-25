@@ -349,8 +349,8 @@ test("Ruling 8 property: a unit with no observable use is never removed by L1", 
   }
   assert.deepEqual([...LEVEL1_RULES], [
     "stale-exact-reread", "closed-episode", "byte-identical-duplicates",
-  ], "the L1 rule set admits no fourth family");
+    "oversized-observation",
+  ], "the L1 rule set names its families in order");
 });
 
 runSuite("packages/core/test/prune-level1.test.ts");
-

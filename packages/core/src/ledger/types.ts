@@ -7,6 +7,7 @@ import type { ValidationIssue } from "../guard/types.js";
 import type { RevertCost } from "../revert/types.js";
 import type { BlobStore } from "./blob-store.js";
 import type { RecallRecord } from "./manifest.js";
+import type { ArchiveSearchHit, ArchiveSearchRequest } from "./search-index.js";
 
 export type {
   HashedRange, RecallManifest, RecallManifestPart, RecallPart, RecallRecord,
@@ -100,6 +101,7 @@ export interface Ledger {
   close(): Promise<void>;
   export?(sessionId: SessionId): Promise<LedgerArchive>;
   hydrate?(archive: LedgerArchive): Promise<HydratedLedger>;
+  searchArchives?(request: ArchiveSearchRequest): Promise<readonly ArchiveSearchHit[]>;
 }
 
 export interface LedgerArchive {

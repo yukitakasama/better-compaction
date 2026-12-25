@@ -61,6 +61,8 @@ export const CREMATOR_JOURNAL_KINDS = [
   'window-resolved', 'window-unresolved', 'window-changed',
   'model-switch',
   't2-folded', 't2-fold-skipped',
+  'local-mask', 'local-mask-skipped',
+  't1-local-resolved',
   't3-summarized', 't3-summary-skipped', 't3-compact-ask',
   'tier-hijack', 'tier-hijack-fallback', 'tier-probe-fallback',
   'tier-hijack-lock', 'tier-hijack-prune',
