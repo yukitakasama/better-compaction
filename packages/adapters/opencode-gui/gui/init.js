@@ -109,36 +109,62 @@ module.exports = plugin.defineWindow((ctx) => {
     views.Set({ byKey: { ...views.Get().byKey, [sessionId]: view } });
   }
 
-  // renderMenu may run again for every Store update. Refresh once when a menu opens (or the cached
-  // view is stale), never once per render: a policy.get that stores its answer wakes the menu again.
+  // A render callback must stay synchronous. Start the RPC in a host task outside the render, and
+  // read only the cached view while drawing. One automatic load per session; a Store update from
+  // that load can re-enter renderMenu without launching another request. Failures become visible
+  // cached state with an explicit Retry action, never an endless loader.
+  const hostTask = typeof task !== "undefined" ? task : null;
   const loads = new Map();
+  let disposed = false;
+  if (ctx.Disposing !== undefined && typeof ctx.Disposing.Connect === "function") {
+    ctx.Disposing.Connect(() => { disposed = true; });
+  }
+
   function load(sessionId, force) {
+    if (sessionId === "" || disposed) return undefined;
     const now = Date.now();
     let state = loads.get(sessionId);
     if (state === undefined) {
-      state = { pending: null, startedAt: 0 };
+      state = { pending: false, loaded: false, startedAt: 0 };
       loads.set(sessionId, state);
     }
-    if (state.pending !== null) return state.pending;
-    if (force !== true && now - state.startedAt < panel.POLICY_REFRESH_MS) return Promise.resolve();
+    if (state.pending) return undefined;
+    if (force !== true && (state.loaded || now - state.startedAt < panel.POLICY_REFRESH_MS)) return undefined;
+    state.pending = true;
     state.startedAt = now;
-    state.pending = ask("policy.get", { sessionID: sessionId }).then(
-      (view) => {
-        state.pending = null;
+    const run = async () => {
+      try {
+        const view = await ask("policy.get", { sessionID: sessionId });
+        state.pending = false;
+        if (disposed) return;
+        state.loaded = true;
         keepView(sessionId, view);
-      },
-      (error) => {
-        state.pending = null;
+      } catch (error) {
+        state.pending = false;
+        if (disposed) return;
+        state.loaded = false;
+        keepView(sessionId, {
+          ok: false, tiered: false, autoPrune: false, maxPercent: {}, unavailable: true,
+        });
         refused(error);
-      },
-    );
-    return state.pending;
+      }
+    };
+    if (hostTask !== null && typeof hostTask.spawn === "function") {
+      hostTask.spawn(run);
+    } else {
+      Promise.resolve().then(run);
+    }
+    return undefined;
+  }
+
+  function reload(sessionId) {
+    return load(sessionId, true);
   }
 
   function refused(error) {
     toast(
       panel.policyUnavailable(error)
-        ? "CREMATOR's server plugin is not reachable; reopen the menu."
+        ? "CREMATOR's server plugin is not reachable. Use Retry in the menu."
         : panel.reasonOf(error),
       "default",
     );
@@ -207,7 +233,19 @@ module.exports = plugin.defineWindow((ctx) => {
     );
   }
 
-  const env = { Server, Sessions, Models, I18n, views, entryOf, load, set, step, command, saveDefaults, clearDefaults };
+  const env = { Server, Sessions, Models, I18n, views, entryOf, load, reload, set, step, command, saveDefaults, clearDefaults };
+
+  // Warm the cache for the routed real session from host signals, not from a render callback.
+  function prefetch(session) {
+    if (session != null && typeof session.id === "string" && session.id !== "") load(session.id);
+  }
+  if (Sessions.RoutedChanged != null && typeof Sessions.RoutedChanged.Connect === "function") {
+    Sessions.RoutedChanged.Connect(prefetch);
+  }
+  if (Server.Connected != null && typeof Server.Connected.Connect === "function") {
+    Server.Connected.Connect((up) => { if (up) prefetch(Sessions.Routed()); });
+  }
+  prefetch(Sessions.Routed());
 
   function fillOf(sessionId) {
     const session = Sessions.Get(sessionId);
@@ -221,6 +259,10 @@ module.exports = plugin.defineWindow((ctx) => {
     id: "cremator-status",
     order: 10,
     show(props) {
+      // OpenCode passes an empty sessionId for a draft composer. There is no server session to
+      // read or change there, so an always-visible "CREMATOR" pill would open an empty menu.
+      if (!props.sessionId || Sessions.Get(props.sessionId) == null) return null;
+      load(props.sessionId);
       const capsule = panel.pillCapsule(entryOf(props.sessionId), fillOf(props.sessionId));
       const view = { label: capsule.label };
       if (capsule.label !== "CREMATOR") view.title = "CREMATOR";

@@ -89,11 +89,14 @@ function menu(env, props) {
     : `${usage} of ${limit} tokens (${percent}% ctx)`;
   rows.push(ui.box({ w: "full", px: 12 }, [muted(usageLine)]));
 
-  // Ask for a fresh view on open. init.js coalesces this: storing the answer re-enters this render,
-  // and must not launch another policy.get (which would loop and leave the menu on its loader).
+  // Render only cached state. init.js starts the request in a host task, outside this synchronous
+  // render, and coalesces it so storing the answer cannot start another request.
   env.load(props.sessionId);
   if (view === null) {
     rows.push(ui.box({ w: "full", px: 12, py: 4 }, [muted("Loading tier settings…")]));
+  } else if (view.unavailable === true) {
+    rows.push(ui.box({ w: "full", px: 12, py: 4 }, [muted("Cremator settings are not available right now.")]));
+    rows.push(action("retry", "Retry loading settings", () => env.reload(props.sessionId)));
   } else if (!on) {
     rows.push(ui.box({ w: "full", px: 12, py: 4 }, [muted("Tier settings are not active for this chat.")]));
     if (typeof view.reason === "string") rows.push(ui.box({ w: "full", px: 12 }, [muted(view.reason)]));
@@ -116,6 +119,7 @@ function menu(env, props) {
   rows.push(action("reset", "Reset this chat's settings", () => env.set(props.sessionId, { clear: true }, true)));
   rows.push(action("save-defaults", "Save as default for all sessions", () => env.saveDefaults(props.sessionId)));
   rows.push(action("clear-defaults", "Clear the all-sessions defaults", () => env.clearDefaults(props.sessionId)));
+  if (view !== null && view.unavailable !== true) rows.push(action("refresh", "Refresh settings", () => env.reload(props.sessionId)));
 
   const entry = env.entryOf(props.sessionId);
   const last = entry !== undefined && entry.last !== null && typeof entry.last === "object" ? entry.last : null;

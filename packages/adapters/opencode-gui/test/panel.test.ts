@@ -19,6 +19,7 @@ function loadPanel(answer: Spec, onPolicySet?: () => void) {
     Server: {
       RpcAsync: async (rpc: string, method: string, input: Spec) => {
         calls.push([rpc, method, input]);
+        if (answer.fail === true) return { ok: false, status: 400, error: 'RPC is unavailable: cremator-opencode' };
         return { ok: true, status: 200, json: answer, text: '' };
       },
       OnEvent: (prefix: string) => ({
@@ -31,8 +32,8 @@ function loadPanel(answer: Spec, onPolicySet?: () => void) {
     },
     Servers: { Current: () => 'local' },
     Sessions: {
-      Get: (id: string) => ({ id, usage: { input: 100, output: 10, cacheRead: 40 }, providerId: 'p', modelId: 'm' }),
-      Routed: () => ({ id: 's1' }),
+      Get: (id: string) => (id === '' ? null : { id, usage: { input: 100, output: 10, cacheRead: 40 }, providerId: 'p', modelId: 'm' }),
+      Routed: () => null,
     },
     Models: { Get: () => ({ contextLimit: 1000 }) },
     Toast: { Show: (spec: Spec) => toasts.push(spec) },
@@ -61,7 +62,11 @@ function loadPanel(answer: Spec, onPolicySet?: () => void) {
   loadGui('init.js', { '@opencode/plugin': plugin, '@opencode/ui': ui });
   const fire = (type: string, data: Spec) => { for (const listener of [...listeners]) listener({ type, data, serverId: 'local' }); };
   const show = () => pills[0]?.show({ sessionId: 's1', directory: root }) as Spec;
-  return { pills, commands, calls, toasts, fire, show, views: saved['cremator-policy'] as Spec };
+  return { pills, commands, calls, toasts, fire, show, views: saved['cremator-policy'] as Spec, currentViews: () => saved['cremator-policy'] as Spec };
+}
+
+async function settle() {
+  for (let index = 0; index < 12; index += 1) await Promise.resolve();
 }
 
 test('setup adds one pill and one command and follows the server events', () => {
@@ -84,7 +89,7 @@ test('setup adds one pill and one command and follows the server events', () => 
 });
 
 test('a tier step and a cremate from the menu reach the server with the field names it reads', async () => {
-  const { pills, calls, toasts, views } = loadPanel({ ok: true, fired: true, rows: 1 });
+  const { pills, calls, toasts, views } = loadPanel({ ok: true, fired: true, rows: 1, tiered: true, storedPercent: { t1: 40 }, effectivePercent: { t1: 40 } });
   views.byKey.s1 = { ok: true, tiered: true, storedPercent: { t1: 40 }, effectivePercent: { t1: 40 } };
   const nodes: Spec[] = [];
   const walk = (node: unknown) => {
@@ -93,6 +98,7 @@ test('a tier step and a cremate from the menu reach the server with the field na
     for (const child of (node as Spec).children ?? []) walk(child);
   };
   walk(pills[0]?.renderMenu({}, { sessionId: 's1', directory: root }));
+  await settle();
   const press = (key: string) => nodes.find((node) => node.props?.key === key)?.props?.onPress() as Promise<undefined>;
   await press('t1-up');
   await press('cremate');
@@ -116,6 +122,7 @@ test('an unset tier step uses the policy default for both directions', async () 
       for (const child of (node as Spec).children ?? []) walk(child);
     };
     walk(pills[0]?.renderMenu({}, { sessionId: 's1', directory: root }));
+    await settle();
     const button = nodes.find((node) => node.props?.key === key);
     await button?.props?.onPress();
     assert.deepEqual(calls, [
@@ -129,7 +136,7 @@ test('an unset tier step uses the policy default for both directions', async () 
   await pressUnset('t1-up', 55, null);
 });
 
-test('a policy view update wakes renderMenu without starting another policy.get', async () => {
+test('render stays synchronous, loads once, and only an explicit refresh asks again', async () => {
   let render: (() => void) | undefined;
   const { pills, calls, views } = loadPanel({ ok: true, tiered: false, autoPrune: false, maxPercent: { t1: 99, t2: 99 } }, () => render?.());
   views.byKey.s1 = { ok: true, tiered: false, autoPrune: false, maxPercent: { t1: 99, t2: 99 } };
@@ -148,19 +155,44 @@ test('a policy view update wakes renderMenu without starting another policy.get'
   Date.now = () => now;
   try {
     render();
+    assert.deepEqual(calls, [], 'the synchronous render only schedules work in a host task');
+    await settle();
     assert.deepEqual(calls, [['cremator-opencode', 'policy.get', { sessionID: 's1' }]]);
-    // The RPC answer stores the view and synchronously re-enters renderMenu: still one request.
-    for (let index = 0; index < 8; index += 1) await Promise.resolve();
+    // Storing the answer re-entered render synchronously through onPolicySet. Still one request.
     assert.equal(calls.length, 1);
     now += 100;
     render();
-    assert.equal(calls.length, 1, 'a re-render inside the refresh window reuses the cached view');
-    now += 500;
+    assert.equal(calls.length, 1, 'a re-render reuses the cached view');
+    now += 5_000;
     render();
-    assert.equal(calls.length, 2, 'reopening after the refresh window asks for a fresh view');
-    for (let index = 0; index < 8; index += 1) await Promise.resolve();
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 1, 'even a slow RPC or late re-render never auto-repeats the load');
+    const refresh = nodes.find((node) => node.props?.key === 'refresh');
+    assert.ok(refresh, 'the open menu offers an explicit refresh action');
+    await refresh?.props?.onPress?.();
+    await settle();
+    assert.equal(calls.length, 2, 'only the explicit refresh asks for a fresh view');
   } finally { Date.now = realNow; }
 });
 
+test('a draft composer hides the pill; an unavailable RPC leaves a Retry action', async () => {
+  const draft = loadPanel({ ok: true });
+  assert.equal(draft.pills[0]?.show({ sessionId: '', directory: root }), null);
+  const { pills, calls, currentViews, toasts } = loadPanel({ fail: true });
+  const nodes: Spec[] = [];
+  const walk = (node: unknown) => {
+    if (node === null || typeof node !== 'object') return;
+    nodes.push(node as Spec);
+    for (const child of (node as Spec).children ?? []) walk(child);
+  };
+  walk(pills[0]?.renderMenu({}, { sessionId: 's1', directory: root }));
+  await new Promise((resolve) => setTimeout(resolve, panel.POLICY_RETRY_LIMIT * panel.POLICY_RETRY_MS + 100));
+  assert.equal(calls.length, panel.POLICY_RETRY_LIMIT, 'transient startup errors use the bounded retry budget');
+  assert.equal(currentViews().byKey.s1?.unavailable, true);
+  nodes.length = 0;
+  walk(pills[0]?.renderMenu({}, { sessionId: 's1', directory: root }));
+  const retry = nodes.find((node) => node.props?.key === 'retry');
+  assert.ok(retry, 'failure is explicit and retryable');
+  assert.equal(typeof retry?.props?.onPress, 'function');
+  assert.match(String(toasts[0]?.description), /not reachable/);
+});
 runSuite('packages/adapters/opencode-gui/test/panel.test.ts');

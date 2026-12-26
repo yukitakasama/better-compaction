@@ -29,11 +29,16 @@ Psychoscript declarations of `@opencode/plugin@2.6.3`.
 
 ## Menu refresh
 
-Opening the pill asks the server for the session's current policy view. The answer is stored in the
-window's reactive memory store, which makes the host re-enter `renderMenu`. The GUI coalesces
-those refreshes per session: a render caused by storing the answer reuses it instead of calling
-`policy.get` again, so the menu leaves its loader and stays usable. Opening the menu again after
-the short refresh window fetches a fresh view; saving or clearing defaults forces one.
+The pill appears only for a real session. OpenCode passes an empty session id for a draft composer;
+there is no server policy to read there, so the pill is hidden instead of opening an empty menu.
+
+Opening the pill or routing to a session asks the server for its current policy view from a host
+task, never inline in a render callback. The answer is cached in the window's reactive memory store,
+which makes the host re-enter `renderMenu`; that re-render only reads the cache. One automatic load
+per session is coalesced, and even a slow RPC never starts another load from its own re-render.
+Saving or clearing defaults, or choosing **Refresh settings** from the menu, forces a fresh read.
+If the server is unavailable after its bounded startup retries, the menu shows that state with a
+**Retry loading settings** action instead of an endless loader.
 
 ## Files
 
