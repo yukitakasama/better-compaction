@@ -247,6 +247,7 @@ function requireSessionPanel() {
   const RETRY_MS2 = 1e3;
   const POLICY_RETRY_MS2 = 250;
   const POLICY_RETRY_LIMIT2 = 10;
+  const POLICY_REFRESH_MS = 500;
   const TOKEN_FIELDS = Object.freeze(["input", "output", "reasoning"]);
   const CACHE_FIELDS = Object.freeze(["read", "write"]);
   const KB = 1024;
@@ -476,6 +477,7 @@ ${reason}`,
     RETRY_MS: RETRY_MS2,
     POLICY_RETRY_MS: POLICY_RETRY_MS2,
     POLICY_RETRY_LIMIT: POLICY_RETRY_LIMIT2,
+    POLICY_REFRESH_MS,
     TOKEN_FIELDS,
     CACHE_FIELDS,
     KB,

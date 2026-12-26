@@ -89,6 +89,8 @@ function menu(env, props) {
     : `${usage} of ${limit} tokens (${percent}% ctx)`;
   rows.push(ui.box({ w: "full", px: 12 }, [muted(usageLine)]));
 
+  // Ask for a fresh view on open. init.js coalesces this: storing the answer re-enters this render,
+  // and must not launch another policy.get (which would loop and leave the menu on its loader).
   env.load(props.sessionId);
   if (view === null) {
     rows.push(ui.box({ w: "full", px: 12, py: 4 }, [muted("Loading tier settings…")]));

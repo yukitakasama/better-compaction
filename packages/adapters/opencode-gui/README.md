@@ -9,7 +9,7 @@ through its RPC methods. It runs nothing on its own.
 OpenCode 2.6.0 or later, with `cremator-opencode` listed as well:
 
 ```json
-{ "plugin": ["cremator-opencode", "cremator-opencode-gui"] }
+{ "plugins": ["cremator-opencode", "cremator-opencode-gui"] }
 ```
 
 OpenCode asks once for the `server-write` capability the manifest declares. Do not list it below
@@ -26,6 +26,14 @@ from `cremator-opencode` itself.
 
 The plugin is plain JavaScript: no build step. `npm run typecheck` checks it against the
 Psychoscript declarations of `@opencode/plugin@2.6.3`.
+
+## Menu refresh
+
+Opening the pill asks the server for the session's current policy view. The answer is stored in the
+window's reactive memory store, which makes the host re-enter `renderMenu`. The GUI coalesces
+those refreshes per session: a render caused by storing the answer reuses it instead of calling
+`policy.get` again, so the menu leaves its loader and stays usable. Opening the menu again after
+the short refresh window fetches a fresh view; saving or clearing defaults forces one.
 
 ## Files
 

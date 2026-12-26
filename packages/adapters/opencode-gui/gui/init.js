@@ -109,11 +109,30 @@ module.exports = plugin.defineWindow((ctx) => {
     views.Set({ byKey: { ...views.Get().byKey, [sessionId]: view } });
   }
 
-  function load(sessionId) {
-    return ask("policy.get", { sessionID: sessionId }).then(
-      (view) => keepView(sessionId, view),
-      refused,
+  // renderMenu may run again for every Store update. Refresh once when a menu opens (or the cached
+  // view is stale), never once per render: a policy.get that stores its answer wakes the menu again.
+  const loads = new Map();
+  function load(sessionId, force) {
+    const now = Date.now();
+    let state = loads.get(sessionId);
+    if (state === undefined) {
+      state = { pending: null, startedAt: 0 };
+      loads.set(sessionId, state);
+    }
+    if (state.pending !== null) return state.pending;
+    if (force !== true && now - state.startedAt < panel.POLICY_REFRESH_MS) return Promise.resolve();
+    state.startedAt = now;
+    state.pending = ask("policy.get", { sessionID: sessionId }).then(
+      (view) => {
+        state.pending = null;
+        keepView(sessionId, view);
+      },
+      (error) => {
+        state.pending = null;
+        refused(error);
+      },
     );
+    return state.pending;
   }
 
   function refused(error) {
@@ -168,7 +187,7 @@ module.exports = plugin.defineWindow((ctx) => {
     return call("policy.setDefaults", { sessionID: sessionId, ...body }).then(
       (next) => {
         if (next.ok === true) {
-          load(sessionId);
+          load(sessionId, true);
           toast("Defaults saved.", "success");
         } else toast(panel.refusalText(next.reason), "default");
       },
@@ -180,7 +199,7 @@ module.exports = plugin.defineWindow((ctx) => {
     return call("policy.setDefaults", { sessionID: sessionId, clear: true }).then(
       (next) => {
         if (next.ok === true) {
-          load(sessionId);
+          load(sessionId, true);
           toast("Defaults cleared.", "success");
         } else toast(panel.refusalText(next.reason), "default");
       },

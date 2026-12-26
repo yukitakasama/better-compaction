@@ -16,6 +16,9 @@ const EVENTS = Object.freeze([
 const RETRY_MS = 1000;
 const POLICY_RETRY_MS = 250;
 const POLICY_RETRY_LIMIT = 10;
+// A freshly opened menu may reuse the answer fetched this recently. Re-renders caused by storing
+// that very answer must not start another fetch.
+const POLICY_REFRESH_MS = 500;
 
 const TOKEN_FIELDS = Object.freeze(['input', 'output', 'reasoning']);
 const CACHE_FIELDS = Object.freeze(['read', 'write']);
@@ -273,7 +276,7 @@ function createToastGate() {
 }
 
 module.exports = {
-  RPC_ID, EVENTS, RETRY_MS, POLICY_RETRY_MS, POLICY_RETRY_LIMIT, TOKEN_FIELDS, CACHE_FIELDS, KB, MB,
+  RPC_ID, EVENTS, RETRY_MS, POLICY_RETRY_MS, POLICY_RETRY_LIMIT, POLICY_REFRESH_MS, TOKEN_FIELDS, CACHE_FIELDS, KB, MB,
   isObject, count, usedTokens, usedOfUsage, percentOf, lastAssistantWithUsage, contextStatus,
   oneDecimal, formatBytes, passLabel, REFUSAL_TEXT, refusalText, payload, words, whole, reasonOf,
   policyUnavailable, outputOf, rpcOutput, defaultEntry, eventStep, pillCapsule, createToastGate,

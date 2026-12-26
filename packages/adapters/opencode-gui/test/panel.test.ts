@@ -8,7 +8,7 @@ type Spec = Record<string, any>;
 const root = fileURLToPath(new URL('..', import.meta.url));
 const panel = createRequire(import.meta.url)('../gui/session-panel.js');
 
-function loadPanel(answer: Spec) {
+function loadPanel(answer: Spec, onPolicySet?: () => void) {
   const pills: Spec[] = [];
   const commands: Spec[] = [];
   const calls: [string, string, Spec][] = [];
@@ -42,7 +42,7 @@ function loadPanel(answer: Spec) {
         if (!(name in saved)) saved[name] = initial;
         return {
           Get: () => saved[name],
-          Set: (value: Spec) => { saved[name] = value; },
+          Set: (value: Spec) => { saved[name] = value; if (name === 'cremator-policy') onPolicySet?.(); },
         };
       },
     },
@@ -127,6 +127,40 @@ test('an unset tier step uses the policy default for both directions', async () 
   await pressUnset('t1-up', 55);
   await pressUnset('t1-down', 45);
   await pressUnset('t1-up', 55, null);
+});
+
+test('a policy view update wakes renderMenu without starting another policy.get', async () => {
+  let render: (() => void) | undefined;
+  const { pills, calls, views } = loadPanel({ ok: true, tiered: false, autoPrune: false, maxPercent: { t1: 99, t2: 99 } }, () => render?.());
+  views.byKey.s1 = { ok: true, tiered: false, autoPrune: false, maxPercent: { t1: 99, t2: 99 } };
+  const nodes: Spec[] = [];
+  render = () => {
+    nodes.length = 0;
+    const walk = (node: unknown) => {
+      if (node === null || typeof node !== 'object') return;
+      nodes.push(node as Spec);
+      for (const child of (node as Spec).children ?? []) walk(child);
+    };
+    walk(pills[0]?.renderMenu({}, { sessionId: 's1', directory: root }));
+  };
+  const realNow = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    render();
+    assert.deepEqual(calls, [['cremator-opencode', 'policy.get', { sessionID: 's1' }]]);
+    // The RPC answer stores the view and synchronously re-enters renderMenu: still one request.
+    for (let index = 0; index < 8; index += 1) await Promise.resolve();
+    assert.equal(calls.length, 1);
+    now += 100;
+    render();
+    assert.equal(calls.length, 1, 'a re-render inside the refresh window reuses the cached view');
+    now += 500;
+    render();
+    assert.equal(calls.length, 2, 'reopening after the refresh window asks for a fresh view');
+    for (let index = 0; index < 8; index += 1) await Promise.resolve();
+    assert.equal(calls.length, 2);
+  } finally { Date.now = realNow; }
 });
 
 runSuite('packages/adapters/opencode-gui/test/panel.test.ts');
